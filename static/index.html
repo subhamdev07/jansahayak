@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HaqSetu — AI for Bharat</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>HaqSetu</h1>
+      <p class="subtitle">Scholarship &amp; Certificate Eligibility Desk — Code Relay 5.0</p>
+    </div>
+    <div class="lang-box">
+      <label for="global-lang">Language:</label>
+      <select id="global-lang">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="citizen">Citizen Desk</button>
+    <button class="tab" data-tab="sms">SMS / USSD</button>
+    <button class="tab" data-tab="assisted">CSC Assisted</button>
+    <button class="tab" data-tab="officer">Officer Review</button>
+  </nav>
+
+  <main class="container">
+    <section id="tab-citizen" class="panel active">
+      <h2>Citizen Eligibility Check (No Document Uploads)</h2>
+      <div class="presets">
+        <span>Synthetic Demos:</span>
+        <button type="button" class="chip" data-id="STU-1001" data-name="Ramesh Kumar Mohanty">STU-1001 (Eligible)</button>
+        <button type="button" class="chip" data-id="STU-1002" data-name="Sita Devi Panda">STU-1002 (Partial Name)</button>
+        <button type="button" class="chip" data-id="STU-1003" data-name="Bikash Nayak">STU-1003 (Income Limit)</button>
+        <button type="button" class="chip" data-id="STU-1004" data-name="Ananya Behera">STU-1004 (Missing Cert)</button>
+      </div>
+
+      <form id="citizen-form" class="card">
+        <div class="grid">
+          <label>
+            Student / Applicant ID
+            <input type="text" id="c-id" value="STU-1001" required />
+          </label>
+          <label>
+            Full Name
+            <input type="text" id="c-name" value="Ramesh Kumar Mohanty" required />
+          </label>
+          <label>
+            Scheme
+            <select id="c-scheme">
+              <option value="ODISHA_POST_MATRIC">Odisha Post-Matric Scholarship</option>
+              <option value="ODISHA_MERIT_MEANS">Odisha Merit-cum-Means Scholarship</option>
+            </select>
+          </label>
+          <label>
+            Demo Failure Simulator
+            <select id="c-failure">
+              <option value="normal">Normal (Happy / Registry Rule)</option>
+              <option value="timeout">API Timeout (VERIFICATION_PENDING)</option>
+              <option value="low_confidence">Low Confidence (HUMAN_REVIEW)</option>
+              <option value="mismatch">Name Mismatch (HUMAN_REVIEW)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="consent-box">
+          <input type="checkbox" id="c-consent" checked />
+          <span>
+            <strong>Compulsory Privacy &amp; Consent:</strong> I allow HaqSetu to verify my Academic,
+            Income, and Caste/Domicile records via Odisha registry APIs. I can withdraw consent anytime.
+          </span>
+        </label>
+
+        <div class="actions">
+          <button type="submit" class="btn primary">Verify via Registry APIs</button>
+          <button type="button" id="c-idempotency-btn" class="btn">Simulate Network Drop &amp; Retry</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="tab-sms" class="panel">
+      <h2>Basic-Phone SMS / USSD Gateway</h2>
+      <div class="card">
+        <div class="presets">
+          <span>Quick SMS:</span>
+          <button type="button" class="sms-chip" data-msg="HELP">HELP</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT">CHECK STU-1001</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1002 Sita Devi Panda CONSENT">CHECK STU-1002</button>
+        </div>
+        <form id="sms-form">
+          <label>
+            SMS Text Command
+            <input type="text" id="sms-input" value="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT" required />
+          </label>
+          <div class="actions">
+            <button type="submit" class="btn primary">Send SMS</button>
+          </div>
+        </form>
+        <pre id="sms-reply" class="sms-screen">Ready for SMS command...</pre>
+      </div>
+    </section>
+
+    <section id="tab-assisted" class="panel">
+      <h2>Assisted Mode (CSC / Gram Panchayat Operator)</h2>
+      <form id="assisted-form" class="card">
+        <div class="grid">
+          <label>
+            Operator ID (Required)
+            <input type="text" id="a-operator" value="CSC-CUTTACK-07" required />
+          </label>
+          <label>
+            Student / Applicant ID
+            <input type="text" id="a-id" value="STU-1002" required />
+          </label>
+          <label>
+            Citizen Full Name
+            <input type="text" id="a-name" value="Sita Devi Panda" required />
+          </label>
+          <label>
+            Scheme
+            <select id="a-scheme">
+              <option value="ODISHA_POST_MATRIC">Odisha Post-Matric Scholarship</option>
+              <option value="ODISHA_MERIT_MEANS">Odisha Merit-cum-Means Scholarship</option>
+            </select>
+          </label>
+        </div>
+        <label class="consent-box">
+          <input type="checkbox" id="a-consent" checked />
+          <span>Citizen is present and gave explicit verbal/OTP consent for this assisted lookup.</span>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn primary">Submit Assisted Check</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="tab-officer" class="panel">
+      <h2>Officer Human-in-the-Loop Queue</h2>
+      <div class="actions">
+        <button type="button" id="refresh-queue-btn" class="btn">Refresh Queue</button>
+      </div>
+      <div id="officer-queue" class="queue-list"></div>
+    </section>
+
+    <section id="result-area" class="card hidden">
+      <div class="result-header">
+        <div>
+          <span class="label">Tracking ID:</span>
+          <strong id="res-tracking"></strong>
+          <span id="res-replay" class="badge replay hidden">Idempotent Replay</span>
+        </div>
+        <span id="res-state" class="badge"></span>
+      </div>
+      <p id="res-message" class="plain-msg"></p>
+      <div class="actions">
+        <button type="button" id="res-retry-btn" class="btn">Retry Pending Verification</button>
+        <button type="button" id="res-withdraw-btn" class="btn danger">Withdraw Consent</button>
+      </div>
+      <h3>Append-Only Audit Log</h3>
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th>Time (UTC)</th>
+            <th>Actor</th>
+            <th>Transition</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody id="res-audit"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
