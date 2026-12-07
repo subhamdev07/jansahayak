@@ -19,6 +19,10 @@ document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     document.getElementById("c-id").value = chip.dataset.id;
     document.getElementById("c-name").value = chip.dataset.name;
+    const storyEl = document.getElementById("scenario-story");
+    if (storyEl && chip.dataset.story) {
+      storyEl.textContent = chip.dataset.story;
+    }
   });
 });
 
@@ -41,6 +45,25 @@ function renderCase(data) {
   replayBadge.classList.toggle("hidden", !data.idempotency_replay);
 
   document.getElementById("res-message").textContent = data.plain_message;
+
+  const breakdown = document.getElementById("res-breakdown");
+  breakdown.innerHTML = "";
+  const summary = data.summary || {};
+  const fields = [
+    ["District", summary.district || "Odisha"],
+    ["Institution", summary.institution || "State Registry"],
+    ["Deadline", summary.deadline || "2026-12-31"],
+    ["Confidence", summary.confidence !== undefined ? `${Math.round(summary.confidence * 100)}%` : "-"],
+  ];
+  if (summary.recommended_scheme && summary.recommended_scheme !== "None") {
+    fields.push(["Alternate Scheme", summary.recommended_scheme]);
+  }
+  fields.forEach(([label, val]) => {
+    const div = document.createElement("div");
+    div.className = "breakdown-item";
+    div.innerHTML = `<strong>${label}</strong><span>${val}</span>`;
+    breakdown.appendChild(div);
+  });
 
   const tbody = document.getElementById("res-audit");
   tbody.innerHTML = "";

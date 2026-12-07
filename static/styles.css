@@ -185,3 +185,30 @@ label { display: block; font-size: 0.88rem; font-weight: 600; color: var(--text)
 }
 
 .queue-list { display: grid; gap: 10px; margin-top: 12px; }
+
+.story-banner {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  background: #eef6ff;
+  border-left: 4px solid #1d4ed8;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: #1e3a8a;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.breakdown-item {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.breakdown-item strong { display: block; font-size: 0.78rem; color: var(--muted); }

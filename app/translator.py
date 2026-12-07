@@ -42,9 +42,9 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "or": "ପଦକ୍ଷେପ ଆବଶ୍ୟକ: ରେକର୍ଡରେ {missing_list} ସକ୍ରିୟ ନାହିଁ। {deadline} ପୂର୍ବରୁ ନବୀକରଣ କରନ୍ତୁ କିମ୍ବା CSC ସହାୟତା କେନ୍ଦ୍ରକୁ ଯାଆନ୍ତୁ।",
     },
     "INCOME_ABOVE_LIMIT": {
-        "en": "Registry shows annual income ₹{annual_income} (limit ₹{max_allowed}). Sent to human officer before any final rejection.",
-        "hi": "रिकॉर्ड में वार्षिक आय ₹{annual_income} है (सीमा ₹{max_allowed})। अंतिम निर्णय से पहले मानव अधिकारी को भेजा गया है।",
-        "or": "ରେକର୍ଡରେ ବାର୍ଷିକ ଆୟ ₹{annual_income} ଅଛି (ସୀମା ₹{max_allowed})। ଚୂଡ଼ାନ୍ତ ନିଷ୍ପତ୍ତି ପୂର୍ବରୁ ଅଧିକାରୀଙ୍କ ନିକଟକୁ ପଠାଯାଇଛି।",
+        "en": "Registry shows annual income ₹{annual_income} (limit ₹{max_allowed}). Sent to human officer before any final rejection. Eligible alternate: {recommended_scheme}.",
+        "hi": "रिकॉर्ड में वार्षिक आय ₹{annual_income} है (सीमा ₹{max_allowed})। अंतिम निर्णय से पहले मानव अधिकारी को भेजा गया है। वैकल्पिक योजना: {recommended_scheme}।",
+        "or": "ରେକର୍ଡରେ ବାର୍ଷିକ ଆୟ ₹{annual_income} ଅଛି (ସୀମା ₹{max_allowed})। ଚୂଡ଼ାନ୍ତ ନିଷ୍ପତ୍ତି ପୂର୍ବରୁ ଅଧିକାରୀଙ୍କ ନିକଟକୁ ପଠାଯାଇଛି। ବିକଳ୍ପ ଯୋଜନା: {recommended_scheme}।",
     },
     "RECORD_NOT_FOUND": {
         "en": "Student ID {applicant_id} was not found in the digital registry. Escalated to human officer to verify offline records.",
@@ -98,6 +98,7 @@ def format_plain_message(
     ctx.setdefault("applicant_id", "")
     ctx.setdefault("missing_list", "Certificate")
     ctx.setdefault("officer_note", "Eligibility criteria not met.")
+    ctx.setdefault("recommended_scheme", "None")
 
     try:
         return template.format(**ctx)

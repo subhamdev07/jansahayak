@@ -33,12 +33,14 @@
     <section id="tab-citizen" class="panel active">
       <h2>Citizen Eligibility Check (No Document Uploads)</h2>
       <div class="presets">
-        <span>Synthetic Demos:</span>
-        <button type="button" class="chip" data-id="STU-1001" data-name="Ramesh Kumar Mohanty">STU-1001 (Eligible)</button>
-        <button type="button" class="chip" data-id="STU-1002" data-name="Sita Devi Panda">STU-1002 (Partial Name)</button>
-        <button type="button" class="chip" data-id="STU-1003" data-name="Bikash Nayak">STU-1003 (Income Limit)</button>
-        <button type="button" class="chip" data-id="STU-1004" data-name="Ananya Behera">STU-1004 (Missing Cert)</button>
+        <span>Real-Life Odisha Scenarios:</span>
+        <button type="button" class="chip" data-id="STU-1001" data-name="Ramesh Kumar Mohanty" data-story="Cuttack (Ravenshaw College) — First-gen OBC student on 2G network; avoids 3 cyber-café trips for Post-Matric Scholarship.">STU-1001 · Ramesh (Cuttack)</button>
+        <button type="button" class="chip" data-id="STU-1002" data-name="Sita Devi Panda" data-story="Khordha (BJB College) — Aadhaar says 'Sita Devi Panda', caste cert says 'Sita D. Panda'. HaqSetu avoids auto-rejection.">STU-1002 · Sita (Khordha)</button>
+        <button type="button" class="chip" data-id="STU-1003" data-name="Bikash Nayak" data-story="Puri (SCS College) — Family income ₹3.4L exceeds Post-Matric ₹2.5L cap; HaqSetu recommends Merit-cum-Means (₹4.5L cap).">STU-1003 · Bikash (Puri)</button>
+        <button type="button" class="chip" data-id="STU-1004" data-name="Ananya Behera" data-story="Ganjam (Khallikote) — Domicile certificate expired; receives early renewal alert before Dec 31 deadline.">STU-1004 · Ananya (Ganjam)</button>
+        <button type="button" class="chip" data-id="STU-1005" data-name="Harihar Majhi" data-story="Kalahandi (Bhawanipatna) — ST student on a basic keypad phone; verifies via SMS without internet or uploads.">STU-1005 · Harihar (Kalahandi)</button>
       </div>
+      <p id="scenario-story" class="story-banner">Cuttack (Ravenshaw College) — First-gen OBC student on 2G network; avoids 3 cyber-café trips for Post-Matric Scholarship.</p>
 
       <form id="citizen-form" class="card">
         <div class="grid">
@@ -89,8 +91,9 @@
         <div class="presets">
           <span>Quick SMS:</span>
           <button type="button" class="sms-chip" data-msg="HELP">HELP</button>
-          <button type="button" class="sms-chip" data-msg="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT">CHECK STU-1001</button>
-          <button type="button" class="sms-chip" data-msg="CHECK STU-1002 Sita Devi Panda CONSENT">CHECK STU-1002</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1005 Harihar Majhi CONSENT">CHECK STU-1005 (Kalahandi)</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT">CHECK STU-1001 (Cuttack)</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1002 Sita Devi Panda CONSENT">CHECK STU-1002 (Khordha)</button>
         </div>
         <form id="sms-form">
           <label>
@@ -157,6 +160,7 @@
         <span id="res-state" class="badge"></span>
       </div>
       <p id="res-message" class="plain-msg"></p>
+      <div id="res-breakdown" class="breakdown-grid"></div>
       <div class="actions">
         <button type="button" id="res-retry-btn" class="btn">Retry Pending Verification</button>
         <button type="button" id="res-withdraw-btn" class="btn danger">Withdraw Consent</button>

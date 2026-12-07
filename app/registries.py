@@ -69,6 +69,17 @@ SYNTHETIC_REGISTRY: dict[str, dict[str, Any]] = {
         "domicile_cert_valid": False,
         "institution": "Khallikote Higher Secondary School, Berhampur",
     },
+    "STU-1005": {
+        "applicant_id": "STU-1005",
+        "registry_name": "Harihar Majhi",
+        "district": "Kalahandi",
+        "annual_income": 95000,
+        "category": "ST",
+        "academic_verified": True,
+        "income_cert_valid": True,
+        "domicile_cert_valid": True,
+        "institution": "Government Autonomous College, Bhawanipatna",
+    },
 }
 
 
@@ -215,6 +226,14 @@ def verify_applicant(
         )
 
     if record["annual_income"] > scheme["max_annual_income"]:
+        alternate = next(
+            (
+                s_data["name"]
+                for s_id, s_data in SCHEMES.items()
+                if s_id != scheme_id and record["annual_income"] <= s_data["max_annual_income"]
+            ),
+            None,
+        )
         return VerificationOutcome(
             next_state="HUMAN_REVIEW",
             reason_code="INCOME_ABOVE_LIMIT",
@@ -224,6 +243,7 @@ def verify_applicant(
                 "max_allowed": scheme["max_annual_income"],
                 "district": record["district"],
                 "deadline": scheme["deadline"],
+                "recommended_scheme": alternate or "None",
                 "note": "Final rejection requires human officer approval.",
             },
         )

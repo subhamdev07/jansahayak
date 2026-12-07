@@ -181,3 +181,32 @@ def test_sms_gateway_check_and_status(client: TestClient) -> None:
     )
     assert status_res.status_code == 200
     assert tid in status_res.json()["reply"]
+
+
+def test_kalahandi_sms_and_alternate_scheme_recommendation(client: TestClient) -> None:
+    sms_res = client.post(
+        "/api/sms",
+        json={
+            "phone_number": "+91-9111111111",
+            "message": "CHECK STU-1005 Harihar Majhi CONSENT",
+            "language": "or",
+        },
+    )
+    assert sms_res.status_code == 200
+    assert sms_res.json()["case"]["state"] == "COMPLETED"
+    assert sms_res.json()["case"]["summary"]["district"] == "Kalahandi"
+
+    income_res = client.post(
+        "/api/cases",
+        json={
+            "applicant_id": "STU-1003",
+            "applicant_name": "Bikash Nayak",
+            "scheme_id": "ODISHA_POST_MATRIC",
+            "consent_granted": True,
+        },
+    )
+    assert income_res.status_code == 200
+    body = income_res.json()
+    assert body["state"] == "HUMAN_REVIEW"
+    assert body["summary"]["recommended_scheme"] == "Odisha Merit-cum-Means Scholarship"
+    assert "Odisha Merit-cum-Means Scholarship" in body["plain_message"]
