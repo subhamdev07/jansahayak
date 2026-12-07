@@ -92,7 +92,6 @@ def compare_names(input_name: str, registry_name: str) -> tuple[str, float]:
     if in_tokens == reg_tokens:
         return "exact", 0.99
 
-    # Handle middle initials (e.g., "Sita Devi Panda" vs "Sita D. Panda")
     if in_tokens[0] == reg_tokens[0] and in_tokens[-1] == reg_tokens[-1]:
         return "normalized_partial", 0.72
 
@@ -130,7 +129,6 @@ def verify_applicant(
             details={"scheme_id": scheme_id},
         )
 
-    # Demo failure injections for tie-breaker verification
     if simulate_failure == "timeout":
         return VerificationOutcome(
             next_state="VERIFICATION_PENDING",
@@ -196,7 +194,6 @@ def verify_applicant(
             },
         )
 
-    # Check certificate validity via API flags (no manual PDF uploads)
     missing_certs = []
     if not record["income_cert_valid"]:
         missing_certs.append("Income Certificate")
@@ -217,7 +214,6 @@ def verify_applicant(
             },
         )
 
-    # Income eligibility rule check
     if record["annual_income"] > scheme["max_annual_income"]:
         return VerificationOutcome(
             next_state="HUMAN_REVIEW",
