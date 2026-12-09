@@ -93,6 +93,8 @@ document.querySelectorAll(".grv-chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     document.getElementById("g-state").value = chip.dataset.state;
     document.getElementById("g-district").value = chip.dataset.district;
+    document.getElementById("g-pin").value = chip.dataset.pin || "";
+    document.getElementById("g-area").value = chip.dataset.area || "auto";
     document.getElementById("g-text").value = chip.dataset.text;
     langSelect.value = chip.dataset.lang;
   });
@@ -257,6 +259,8 @@ document.getElementById("grievance-form").addEventListener("submit", async (e) =
     citizen_name: document.getElementById("g-name").value,
     state: document.getElementById("g-state").value,
     district: document.getElementById("g-district").value,
+    pin_code: document.getElementById("g-pin").value || null,
+    area_type: document.getElementById("g-area").value,
     language: langSelect.value,
     complaint_text: document.getElementById("g-text").value,
     channel: "web",

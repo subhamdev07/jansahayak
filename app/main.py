@@ -457,15 +457,24 @@ def submit_grievance(payload: GrievanceRequest) -> CaseResponse:
         complaint_text=payload.complaint_text,
         state=payload.state,
         district=payload.district,
+        pin_code=payload.pin_code or "",
+        area_type=payload.area_type,
     )
 
     target_state = "HUMAN_REVIEW" if routing.needs_human_review else "COMPLETED"
-    reason_code = "GRIEVANCE_HUMAN_TRIAGE" if routing.needs_human_review else "GRIEVANCE_ROUTED"
+    if routing.clarification_question:
+        reason_code = "GRIEVANCE_CLARIFY_AREA"
+    elif routing.needs_human_review:
+        reason_code = "GRIEVANCE_HUMAN_TRIAGE"
+    else:
+        reason_code = "GRIEVANCE_ROUTED"
 
     summary = {
         "tracking_id": tracking_id,
         "state": payload.state,
         "district": payload.district,
+        "pin_code": payload.pin_code or "",
+        "area_type": payload.area_type,
         "canonical_category": routing.canonical_category,
         "department_name": routing.department_name,
         "helpline": routing.helpline,
@@ -473,6 +482,7 @@ def submit_grievance(payload: GrievanceRequest) -> CaseResponse:
         "resolution_scope": routing.resolution_scope,
         "confidence": routing.confidence,
         "matched_keywords": routing.matched_keywords,
+        "clarification_question": routing.clarification_question,
     }
 
     updated = db.update_case_state(

@@ -1,17 +1,20 @@
-canonical_category,state,district,department_name,helpline,sla_hours
-WATER_SUPPLY,Odisha,Khordha,WATCO (Water Corporation of Odisha) - Bhubaneswar Circle,1916,24
-WATER_SUPPLY,Odisha,Cuttack,PHEO (Public Health Engineering Organisation) - Cuttack,1800-345-6783,24
-WATER_SUPPLY,Odisha,Kalahandi,RWSS (Rural Water Supply & Sanitation) - Bhawanipatna,1800-345-7022,48
-WATER_SUPPLY,Odisha,DEFAULT,Odisha Rural & Urban Water Supply Cell (RWSS/WATCO),1916,48
-WATER_SUPPLY,West Bengal,Kolkata,KMC Water Supply Department,1800-345-1234,24
-ELECTRICITY,Odisha,Khordha,TPCODL (Tata Power Central Odisha Distribution),1912,12
-ELECTRICITY,Odisha,Cuttack,TPCODL - Cuttack Electrical Division,1912,12
-ELECTRICITY,Odisha,Ganjam,TPSODL (Tata Power Southern Odisha Distribution),1800-345-6797,18
-ELECTRICITY,Odisha,Kalahandi,TPWODL (Tata Power Western Odisha Distribution),1800-345-6798,24
-ELECTRICITY,Odisha,DEFAULT,Odisha State Electricity Grievance Cell,1912,24
-RATION_PDS,Odisha,DEFAULT,Food Supplies & Consumer Welfare Department (Mo Sarkar PDS),1967,72
-RATION_PDS,West Bengal,DEFAULT,Food & Supplies Department (Khadya Sathi PDS),1967,72
-SCHOLARSHIP_CERTIFICATE,Odisha,DEFAULT,ST & SC Development / e-District Tahasil Verification Desk,155335,72
-ROAD_SANITATION,Odisha,Khordha,BMC (Bhubaneswar Municipal Corporation) Sanitation Wing,1929,24
-ROAD_SANITATION,Odisha,Cuttack,CMC (Cuttack Municipal Corporation) Engineering Cell,1800-345-6800,36
-ROAD_SANITATION,Odisha,DEFAULT,Panchayati Raj & Drinking Water / ULB Works Desk,1800-345-6800,48
+canonical_category,state,district,area_type,pin_prefixes,department_name,helpline,sla_hours
+WATER_SUPPLY,Odisha,Khordha,urban,"751001,751002,751003,751012,751014,751024",WATCO (Water Corporation of Odisha) - Bhubaneswar Urban,1916,24
+WATER_SUPPLY,Odisha,Khordha,rural,"752050,752055,752057",RWSS (Rural Water Supply & Sanitation) - Khordha Block,1800-345-7022,48
+WATER_SUPPLY,Odisha,Cuttack,urban,"753001,753002,753003,753014",PHEO / CMC Water Supply - Cuttack Urban,1800-345-6783,24
+WATER_SUPPLY,Odisha,Cuttack,rural,"754001,754025",RWSS (Rural Water Supply & Sanitation) - Cuttack Block,1800-345-7022,48
+WATER_SUPPLY,Odisha,Kalahandi,all,*,RWSS (Rural Water Supply & Sanitation) - Bhawanipatna,1800-345-7022,48
+WATER_SUPPLY,Odisha,DEFAULT,all,*,Odisha Rural & Urban Water Supply Cell (RWSS/WATCO),1916,48
+WATER_SUPPLY,West Bengal,Kolkata,urban,"700",KMC Water Supply Department,1800-345-1234,24
+ELECTRICITY,Odisha,Khordha,all,*,TPCODL (Tata Power Central Odisha Distribution),1912,12
+ELECTRICITY,Odisha,Cuttack,all,*,TPCODL - Cuttack Electrical Division,1912,12
+ELECTRICITY,Odisha,Ganjam,all,*,TPSODL (Tata Power Southern Odisha Distribution),1800-345-6797,18
+ELECTRICITY,Odisha,Kalahandi,all,*,TPWODL (Tata Power Western Odisha Distribution),1800-345-6798,24
+ELECTRICITY,Odisha,DEFAULT,all,*,Odisha State Electricity Grievance Cell,1912,24
+RATION_PDS,Odisha,DEFAULT,all,*,Food Supplies & Consumer Welfare Department (Mo Sarkar PDS),1967,72
+RATION_PDS,West Bengal,DEFAULT,all,*,Food & Supplies Department (Khadya Sathi PDS),1967,72
+SCHOLARSHIP_CERTIFICATE,Odisha,DEFAULT,all,*,ST & SC Development / e-District Tahasil Verification Desk,155335,72
+ROAD_SANITATION,Odisha,Khordha,urban,"751",BMC (Bhubaneswar Municipal Corporation) Sanitation Wing,1929,24
+ROAD_SANITATION,Odisha,Khordha,rural,"752",Panchayati Raj & Rural Works - Khordha Block,1800-345-6800,48
+ROAD_SANITATION,Odisha,Cuttack,urban,"753",CMC (Cuttack Municipal Corporation) Engineering Cell,1800-345-6800,36
+ROAD_SANITATION,Odisha,DEFAULT,all,*,Panchayati Raj & Drinking Water / ULB Works Desk,1800-345-6800,48

@@ -115,10 +115,11 @@
       <h2>Vernacular Grievance Desk (2-Stage Regional Department Routing)</h2>
       <div class="presets">
         <span>Sample Regional Complaints:</span>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-lang="hi" data-text="हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा">Water · Khordha (Hindi)</button>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Ganjam" data-lang="or" data-text="ଆମ ଗାଁରେ ବିଜୁଳି ତାର ଛିଣ୍ଡି ଯାଇଛି">Electricity · Ganjam (Odia)</button>
-        <button type="button" class="grv-chip" data-state="West Bengal" data-district="Kolkata" data-lang="bn" data-text="রেশন কার্ডে চাল পাচ্ছি না">Ration · Kolkata (Bengali)</button>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Puri" data-lang="en" data-text="Please help with my issue">Ambiguous · Puri (Human Triage)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="751001" data-area="auto" data-lang="hi" data-text="हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा">Water · Bhubaneswar Urban 751001 (WATCO)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="752055" data-area="auto" data-lang="hi" data-text="हमारे गाँव में पीने के पानी का हैंडपंप खराब है">Water · Khordha Rural 752055 (RWSS)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Ganjam" data-pin="" data-area="auto" data-lang="or" data-text="ଆମ ଗାଁରେ ବିଜୁଳି ତାର ଛିଣ୍ଡି ଯାଇଛି">Electricity · Ganjam (Odia)</button>
+        <button type="button" class="grv-chip" data-state="West Bengal" data-district="Kolkata" data-pin="700001" data-area="urban" data-lang="bn" data-text="রেশন কার্ডে চাল পাচ্ছি না">Ration · Kolkata (Bengali)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="" data-area="auto" data-lang="hi" data-text="पानी की समस्या है">Water · No PIN (Clarify Zone)</button>
       </div>
 
       <form id="grievance-form" class="card">
@@ -143,6 +144,18 @@
               <option value="Kalahandi">Kalahandi</option>
               <option value="Puri">Puri</option>
               <option value="Kolkata">Kolkata</option>
+            </select>
+          </label>
+          <label>
+            PIN Code (Optional)
+            <input type="text" id="g-pin" value="751001" placeholder="e.g. 751001 or 752055" />
+          </label>
+          <label>
+            Area / Source Type
+            <select id="g-area">
+              <option value="auto">Auto (Detect by PIN)</option>
+              <option value="urban">Urban (Piped Tap / Municipal)</option>
+              <option value="rural">Rural (Handpump / Panchayat)</option>
             </select>
           </label>
         </div>

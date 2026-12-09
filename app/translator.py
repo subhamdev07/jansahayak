@@ -78,6 +78,12 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "or": "ଅଭିଯୋଗ ସ୍ପଷ୍ଟ ନୁହେଁ କିମ୍ବା ଏକାଧିକ ସମସ୍ୟା ଅଛି; ମାନବ ସମୀକ୍ଷା ପାଇଁ {department_name} କୁ ପଠାଯାଇଛି।",
         "bn": "অভিযোগটি অস্পষ্ট বা একাধিক বিষয় রয়েছে; মানব পর্যালোচনার জন্য {department_name}-এ পাঠানো হয়েছে।",
     },
+    "GRIEVANCE_CLARIFY_AREA": {
+        "en": "Multiple departments serve this district. Enter your 6-digit PIN code or select Urban (home tap) vs Rural (handpump). Sent to {department_name} so your complaint is not lost.",
+        "hi": "इस ज़िले में एक से अधिक विभाग हैं। अपना 6-अंकों का PIN कोड डालें या शहरी (घर का नल) / ग्रामीण (हैंडपंप) चुनें। आपकी शिकायत {department_name} में सुरक्षित है।",
+        "or": "ଏହି ଜିଲ୍ଲାରେ ଏକାଧିକ ବିଭାଗ ଅଛି। ଆପଣଙ୍କ 6-ଅଙ୍କ PIN କୋଡ୍ ଦିଅନ୍ତୁ କିମ୍ବା ସହରୀ (ଘର ନଳ) / ଗ୍ରାମୀଣ (ନଳକୂପ) ବାଛନ୍ତୁ। ଅଭିଯୋଗ {department_name} ରେ ସୁରକ୍ଷିତ ଅଛି।",
+        "bn": "এই জেলায় একাধিক দপ্তর রয়েছে। আপনার ৬-অঙ্কের পিন কোড দিন অথবা শহর (বাড়ির কল) / গ্রামীণ (নলকূপ) নির্বাচন করুন। আপনার অভিযোগ {department_name}-এ সুরক্ষিত আছে।",
+    },
     "UNKNOWN_SCHEME": {
         "en": "Selected scheme is not recognized. Please choose a valid Odisha scholarship scheme.",
         "hi": "चयनित योजना मान्य नहीं है। कृपया सही ओडिशा छात्रवृत्ति योजना चुनें।",

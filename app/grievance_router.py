@@ -1,4 +1,4 @@
-"""Two-stage regional grievance classifier and department router for Jan Sahayak."""
+"""Two-stage regional grievance classifier and PIN/zone department router for Jan Sahayak."""
 
 from __future__ import annotations
 
@@ -62,6 +62,7 @@ class RoutingResult:
     resolution_scope: str
     needs_human_review: bool
     matched_keywords: list[str]
+    clarification_question: str | None = None
 
 
 def load_department_table() -> list[dict[str, str]]:
@@ -93,24 +94,64 @@ def classify_complaint(text: str) -> tuple[str, float, list[str]]:
     return top_cat, round(confidence, 2), top_hits
 
 
+def _pin_matches(pin_code: str, prefixes_str: str) -> bool:
+    if not pin_code or not prefixes_str or prefixes_str.strip() == "*":
+        return False
+    prefixes = [p.strip() for p in prefixes_str.split(",") if p.strip()]
+    return any(pin_code.startswith(p) for p in prefixes)
+
+
 def resolve_department(
     *,
     category: str,
     state: str,
     district: str,
+    pin_code: str = "",
+    area_type: str = "auto",
 ) -> dict[str, Any]:
-    """Resolve the regional department using exact district, then state default."""
+    """Resolve the exact local department using PIN code, urban/rural zone, or state default."""
     rows = load_department_table()
     state_norm = state.strip().lower()
     district_norm = district.strip().lower()
+    pin_norm = pin_code.strip()
+    area_norm = area_type.strip().lower()
 
-    for row in rows:
-        if (
-            row["canonical_category"] == category
-            and row["state"].strip().lower() == state_norm
-            and row["district"].strip().lower() == district_norm
-        ):
-            return {**row, "resolution_scope": "district_exact"}
+    district_rows = [
+        row
+        for row in rows
+        if row["canonical_category"] == category
+        and row["state"].strip().lower() == state_norm
+        and row["district"].strip().lower() == district_norm
+    ]
+
+    if pin_norm:
+        for row in district_rows:
+            if _pin_matches(pin_norm, row.get("pin_prefixes", "")):
+                return {**row, "resolution_scope": f"pin_exact ({row['area_type']})"}
+
+    if area_norm in {"urban", "rural"}:
+        for row in district_rows:
+            if row.get("area_type", "").strip().lower() == area_norm:
+                return {**row, "resolution_scope": f"area_type ({area_norm})"}
+
+    urban_or_rural = [
+        row for row in district_rows if row.get("area_type", "").strip().lower() in {"urban", "rural"}
+    ]
+    if len(urban_or_rural) > 1 and area_norm == "auto":
+        return {
+            "department_name": f"{district} Nodal Water/Civic Triage Desk",
+            "helpline": "181",
+            "sla_hours": "24",
+            "resolution_scope": "needs_area_clarification",
+            "needs_clarification": True,
+            "clarification_question": (
+                f"Multiple departments serve {district}. Enter your 6-digit PIN code or choose "
+                "Urban (home tap / municipal) vs Rural (village handpump / block)."
+            ),
+        }
+
+    for row in district_rows:
+        return {**row, "resolution_scope": "district_exact"}
 
     for row in rows:
         if (
@@ -133,6 +174,8 @@ def route_grievance(
     complaint_text: str,
     state: str = "Odisha",
     district: str = "Khordha",
+    pin_code: str = "",
+    area_type: str = "auto",
 ) -> RoutingResult:
     """Classify a regional complaint and route it to the area's exact department."""
     category, confidence, matched = classify_complaint(complaint_text)
@@ -149,7 +192,14 @@ def route_grievance(
             matched_keywords=matched,
         )
 
-    dept = resolve_department(category=category, state=state, district=district)
+    dept = resolve_department(
+        category=category,
+        state=state,
+        district=district,
+        pin_code=pin_code,
+        area_type=area_type,
+    )
+    needs_clarification = bool(dept.get("needs_clarification"))
     return RoutingResult(
         canonical_category=category,
         confidence=confidence,
@@ -157,6 +207,7 @@ def route_grievance(
         helpline=dept["helpline"],
         sla_hours=int(dept["sla_hours"]),
         resolution_scope=dept["resolution_scope"],
-        needs_human_review=False,
+        needs_human_review=needs_clarification,
         matched_keywords=matched,
+        clarification_question=dept.get("clarification_question"),
     )

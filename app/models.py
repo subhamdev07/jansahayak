@@ -87,6 +87,8 @@ class GrievanceRequest(BaseModel):
     citizen_name: str = Field(..., min_length=2, max_length=120)
     state: str = Field(default="Odisha", min_length=2, max_length=60)
     district: str = Field(default="Khordha", min_length=2, max_length=60)
+    pin_code: str | None = Field(default=None, max_length=10)
+    area_type: Literal["auto", "urban", "rural"] = Field(default="auto")
     language: Literal["en", "hi", "or", "bn"] = Field(default="en")
     complaint_text: str = Field(..., min_length=4, max_length=1000)
     channel: Literal["web", "voice", "sms", "assisted"] = Field(default="web")

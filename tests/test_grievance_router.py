@@ -20,15 +20,23 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
 
 def test_same_water_complaint_routes_to_different_regional_departments() -> None:
-    khordha = route_grievance(
+    khordha_urban = route_grievance(
         complaint_text="Drinking water pipe is broken in our ward",
         state="Odisha",
         district="Khordha",
+        pin_code="751001",
     )
-    cuttack = route_grievance(
+    khordha_rural = route_grievance(
+        complaint_text="Drinking water handpump is broken in our village",
+        state="Odisha",
+        district="Khordha",
+        pin_code="752055",
+    )
+    cuttack_urban = route_grievance(
         complaint_text="Drinking water pipe is broken in our ward",
         state="Odisha",
         district="Cuttack",
+        area_type="urban",
     )
     kalahandi = route_grievance(
         complaint_text="Drinking water handpump is broken",
@@ -39,13 +47,26 @@ def test_same_water_complaint_routes_to_different_regional_departments() -> None
         complaint_text="No drinking water supply in tap",
         state="West Bengal",
         district="Kolkata",
+        pin_code="700001",
     )
 
-    assert khordha.canonical_category == "WATER_SUPPLY"
-    assert "WATCO" in khordha.department_name
-    assert "PHEO" in cuttack.department_name
+    assert khordha_urban.canonical_category == "WATER_SUPPLY"
+    assert "WATCO" in khordha_urban.department_name
+    assert "RWSS" in khordha_rural.department_name
+    assert "PHEO" in cuttack_urban.department_name
     assert "RWSS" in kalahandi.department_name
     assert "KMC" in kolkata.department_name
+
+
+def test_same_district_without_pin_or_area_asks_clarification() -> None:
+    res = route_grievance(
+        complaint_text="Drinking water pipe is broken",
+        state="Odisha",
+        district="Khordha",
+    )
+    assert res.needs_human_review is True
+    assert res.clarification_question is not None
+    assert "PIN" in res.clarification_question
 
 
 def test_multilingual_hindi_odia_bengali_routing() -> None:
