@@ -20,10 +20,10 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "bn": "প্রায় যোগ্য ({masked_id}): {primary_reason}। {deadline}-এর আগে আপডেট করুন বা টাইমলি অ্যালার্টে যোগ করুন।",
     },
     "VERIFICATION_MISMATCH": {
-        "en": "Field mismatch on {wrong_field} ({input_name} vs {registry_name}). Flagged only that field for human officer review—no auto-rejection.",
-        "hi": "{wrong_field} में अंतर मिला ({input_name} बनाम {registry_name})। केवल इस फ़ील्ड को अधिकारी समीक्षा के लिए भेजा गया है—स्वचालित अस्वीकृति नहीं।",
-        "or": "{wrong_field} ରେ ପାର୍ଥକ୍ୟ ଅଛି ({input_name} ବନାମ {registry_name})। କେବଳ ଏହି ତଥ୍ୟକୁ ଅଧିକାରୀଙ୍କ ସମୀକ୍ଷା ପାଇଁ ପଠାଯାଇଛି।",
-        "bn": "{wrong_field}-এ অমিল পাওয়া গেছে ({input_name} বনাম {registry_name})। শুধু এই অংশটি মানব পর্যালোচনার জন্য পাঠানো হয়েছে।",
+        "en": "Field mismatch on {wrong_field} (Name Match Score: {name_match_score}%). Flagged only that field for human officer review—no auto-rejection.",
+        "hi": "{wrong_field} में अंतर मिला (नाम मिलान स्कोर: {name_match_score}%)। केवल इस फ़ील्ड को अधिकारी समीक्षा के लिए भेजा गया है—स्वचालित अस्वीकृति नहीं।",
+        "or": "{wrong_field} ରେ ପାର୍ଥକ୍ୟ ଅଛି (ନାମ ମେଳ ସ୍କୋର: {name_match_score}%)। କେବଳ ଏହି ତଥ୍ୟକୁ ଅଧିକାରୀଙ୍କ ସମୀକ୍ଷା ପାଇଁ ପଠାଯାଇଛି।",
+        "bn": "{wrong_field}-এ অমিল পাওয়া গেছে (নাম মিলের স্কোর: {name_match_score}%)। শুধু এই অংশটি মানব পর্যালোচনার জন্য পাঠানো হয়েছে।",
     },
     "VERIFICATION_PENDING": {
         "en": "Verification pending: registry API timed out. Your tracking ID is safely saved; retry without creating a duplicate.",
@@ -42,6 +42,18 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "hi": "शिकायत {department_name} को भेज दी गई है (हेल्पलाइन: {helpline}, समय सीमा: {sla_hours} घंटे)।",
         "or": "ଅଭିଯୋଗ {department_name} କୁ ପଠାଯାଇଛି (ହେଲ୍ପଲାଇନ୍: {helpline}, ସମୟ ସୀମା: {sla_hours} ଘଣ୍ଟା)।",
         "bn": "অভিযোগ {department_name}-এ পাঠানো হয়েছে (হেল্পলাইন: {helpline}, সময়সীমা: {sla_hours} ঘণ্টা)।",
+    },
+    "COMPLAINT_DEPT_VERIFIED": {
+        "en": "{department_name} verified and acknowledged your complaint. Field team is resolving it (Helpline: {helpline}).",
+        "hi": "{department_name} ने आपकी शिकायत सत्यापित कर ली है और फील्ड टीम कार्रवाई कर रही है (हेल्पलाइन: {helpline})।",
+        "or": "{department_name} ଆପଣଙ୍କ ଅଭିଯୋଗ ଯାଞ୍ଚ କରି ଗ୍ରହଣ କରିଛି ଏବଂ କାର୍ଯ୍ୟାନୁଷ୍ଠାନ ଜାରି ଅଛି (ହେଲ୍ପଲାଇନ୍: {helpline})।",
+        "bn": "{department_name} আপনার অভিযোগ যাচাই ও গ্রহণ করেছে এবং সমাধানের কাজ চলছে (হেল্পলাইন: {helpline})।",
+    },
+    "COMPLAINT_RESOLVED": {
+        "en": "Resolved and verified with {department_name}. Your complaint is now completed.",
+        "hi": "{department_name} द्वारा शिकायत का समाधान और सत्यापन पूरा हो गया है।",
+        "or": "{department_name} ଦ୍ୱାରା ଅଭିଯୋଗର ସମାଧାନ ଓ ଯାଞ୍ଚ ସମ୍ପୂର୍ଣ୍ଣ ହୋଇଛି।",
+        "bn": "{department_name} দ্বারা আপনার অভিযোগের সমাধান ও যাচাই সম্পন্ন হয়েছে।",
     },
     "COMPLAINT_CLARIFY": {
         "en": "{clarification_question} Saved in {department_name} so your complaint is never lost.",
@@ -67,6 +79,12 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "or": "ଅଧିକାରୀଙ୍କ ଦ୍ୱାରା ସମୀକ୍ଷା କରି ବନ୍ଦ କରାଯାଇଛି। କାରଣ: {officer_note}",
         "bn": "কর্মকর্তা দ্বারা পর্যালোচনা করে বন্ধ করা হয়েছে। কারণ: {officer_note}",
     },
+    "OCR_FALLBACK_REVIEW": {
+        "en": "Digital record missing. Forgiving OCR extracted draft details and routed safely to a human officer for review.",
+        "hi": "डिजिटल रिकॉर्ड नहीं मिला। OCR फॉलबैक ने विवरण पढ़कर अधिकारी समीक्षा के लिए सुरक्षित भेज दिया है।",
+        "or": "ଡିଜିଟାଲ୍ ରେକର୍ଡ ମିଳିଲା ନାହିଁ। OCR ଫଲବ୍ୟାକ୍ ତଥ୍ୟ ପଢ଼ି ଅଧିକାରୀଙ୍କ ସମୀକ୍ଷା ପାଇଁ ପଠାଇଛି।",
+        "bn": "ডিজিটাল রেকর্ড পাওয়া যায়নি। OCR ফলব্যাক তথ্য পড়ে মানব কর্মকর্তার পর্যালোচনার জন্য পাঠিয়েছে।",
+    },
 }
 
 
@@ -86,6 +104,7 @@ def format_message(reason_code: str, language: str = "en", details: dict[str, An
         "wrong_field": "name",
         "input_name": "",
         "registry_name": "",
+        "name_match_score": 0,
         "department_name": "District Triage Desk",
         "helpline": "181",
         "sla_hours": 24,

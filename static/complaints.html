@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public Complaints — Jan Sahayak</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <div class="brand-mark">JS</div>
+      <div>
+        <h1>Jan Sahayak</h1>
+        <p class="subtitle">Public Grievance &amp; Department Routing</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="/" class="back-btn">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="section-head">
+      <div>
+        <h2>Submit a Public Complaint</h2>
+        <p class="muted">Open to every citizen. Complaints in Hindi, Odia, Bengali, or English are routed to the exact local department by district and PIN code.</p>
+      </div>
+    </div>
+
+    <div class="presets">
+      <span class="preset-label">Sample Issues:</span>
+      <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="751001" data-area="urban" data-lang="hi" data-text="हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा">Water · Khordha Urban (751001)</button>
+      <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="752055" data-area="rural" data-lang="hi" data-text="हमारे गाँव में पीने के पानी का हैंडपंप खराब है">Water · Khordha Rural (752055)</button>
+      <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="751001" data-area="auto" data-lang="or" data-text="ଆମ ଅଞ୍ଚଳରେ ବିଜୁଳି ତାର ଛିଣ୍ଡି ଯାଇଛି">Electricity · Odia</button>
+      <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="" data-area="auto" data-lang="hi" data-text="पानी की समस्या है">Water · Without PIN (Clarification)</button>
+    </div>
+
+    <form id="complaint-form" class="card">
+      <div class="grid">
+        <label>Citizen Full Name <input type="text" id="c-name" value="Ramesh Kumar Mohanty" required /></label>
+        <label>Phone (Last 4 Digits) <input type="text" id="c-phone4" value="4321" maxlength="4" required /></label>
+        <label>State <input type="text" id="c-state" value="Odisha" required /></label>
+        <label>
+          District
+          <select id="c-district">
+            <option value="Khordha">Khordha</option>
+            <option value="Cuttack">Cuttack</option>
+            <option value="Puri">Puri</option>
+            <option value="Ganjam">Ganjam</option>
+            <option value="Kalahandi">Kalahandi</option>
+          </select>
+        </label>
+        <label>PIN Code <input type="text" id="c-pin" value="751001" placeholder="6-digit PIN" /></label>
+        <label>
+          Area Type
+          <select id="c-area">
+            <option value="auto">Auto (Detect by PIN)</option>
+            <option value="urban">Urban (Piped Tap / Municipal)</option>
+            <option value="rural">Rural (Handpump / Panchayat)</option>
+          </select>
+        </label>
+      </div>
+      <label style="margin-top:12px;">
+        Describe Your Issue (Odia, Hindi, Bengali, or English)
+        <textarea id="c-text" rows="3" required>हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा</textarea>
+      </label>
+      <div class="actions" style="margin-top:8px;">
+        <button type="button" id="voice-dictate-btn" class="btn small">Speak Complaint (Mic)</button>
+      </div>
+      <label class="consent-box">
+        <input type="checkbox" id="c-consent" checked />
+        <span><strong>Privacy &amp; Consent:</strong> Route my complaint to the responsible local department and send live status updates.</span>
+      </label>
+      <div class="actions">
+        <button type="submit" class="btn primary">Submit &amp; Route Complaint</button>
+      </div>
+    </form>
+
+    <section id="result-area" class="card hidden">
+      <div class="result-header">
+        <div>
+          <span class="label">Tracking ID:</span>
+          <strong id="res-tracking"></strong>
+          <span id="res-type" class="badge"></span>
+          <span id="res-replay" class="badge replay hidden">Idempotent Replay</span>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <button type="button" id="speak-btn" class="btn small">Speak Aloud</button>
+          <span id="res-state" class="badge"></span>
+        </div>
+      </div>
+      <div id="res-stepper" class="stepper"></div>
+      <p id="res-message" class="plain-msg"></p>
+      <div id="res-extra"></div>
+      <div class="actions">
+        <button type="button" id="res-withdraw-btn" class="btn danger">Withdraw Consent</button>
+      </div>
+      <h3>Case Audit Trail</h3>
+      <table class="audit-table">
+        <thead><tr><th>Time (UTC)</th><th>Actor</th><th>Transition</th><th>Reason</th></tr></thead>
+        <tbody id="res-audit"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".grv-chip").forEach((c) => {
+        c.addEventListener("click", () => {
+          document.getElementById("c-state").value = c.dataset.state;
+          document.getElementById("c-district").value = c.dataset.district;
+          document.getElementById("c-pin").value = c.dataset.pin;
+          document.getElementById("c-area").value = c.dataset.area;
+          document.getElementById("c-text").value = c.dataset.text;
+          const sel = document.getElementById("global-lang");
+          if (sel) sel.value = c.dataset.lang;
+        });
+      });
+
+      document.getElementById("voice-dictate-btn").addEventListener("click", () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) return alert("Browser voice recognition is unavailable here. Please type your complaint.");
+        const rec = new SpeechRec();
+        rec.lang = { en: "en-IN", hi: "hi-IN", or: "or-IN", bn: "bn-IN" }[getSelectedLanguage()] || "hi-IN";
+        rec.onresult = (event) => { document.getElementById("c-text").value = event.results[0][0].transcript; };
+        rec.start();
+      });
+
+      document.getElementById("complaint-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = await postJson("/api/complaints", {
+          citizen_name: document.getElementById("c-name").value,
+          citizen_phone_last4: document.getElementById("c-phone4").value || "0000",
+          state: document.getElementById("c-state").value,
+          district: document.getElementById("c-district").value,
+          pin_code: document.getElementById("c-pin").value || null,
+          area_type: document.getElementById("c-area").value,
+          language: getSelectedLanguage(),
+          channel: "web",
+          complaint_text: document.getElementById("c-text").value,
+          consent_granted: document.getElementById("c-consent").checked,
+          idempotency_key: `cmp-${Date.now()}`,
+        });
+        if (data) renderCase(data);
+      });
+    });
+  </script>
+</body>
+</html>

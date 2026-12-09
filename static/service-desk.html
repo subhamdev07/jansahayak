@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMS &amp; CSC Assisted Desk — Jan Sahayak</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <div class="brand-mark">JS</div>
+      <div>
+        <h1>Jan Sahayak</h1>
+        <p class="subtitle">Basic-Phone SMS &amp; Assisted CSC Service Desk</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="/" class="back-btn">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="section-head">
+      <div>
+        <h2>SMS / USSD &amp; CSC Assisted Desk</h2>
+        <p class="muted">Serve citizens on basic feature phones or through a Gram Panchayat / CSC facilitator.</p>
+      </div>
+    </div>
+
+    <div class="desk-grid">
+      <div class="card">
+        <h3>Basic-Phone SMS / USSD Gateway</h3>
+        <div class="presets">
+          <button type="button" class="sms-chip" data-msg="HELP">HELP</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT">CHECK STU-1001</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1005 Harihar Majhi CONSENT">CHECK STU-1005</button>
+        </div>
+        <form id="sms-form" style="margin-top:10px;">
+          <label>SMS Command <input type="text" id="sms-input" value="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT" required /></label>
+          <div class="actions"><button type="submit" class="btn primary">Send SMS</button></div>
+        </form>
+        <pre id="sms-reply" class="sms-screen">Ready for SMS command...</pre>
+      </div>
+
+      <form id="assisted-form" class="card">
+        <h3>CSC / Panchayat Assisted Mode</h3>
+        <label>Operator ID (Required) <input type="text" id="a-operator" value="CSC-KHD-04" required /></label>
+        <label style="margin-top:10px;">Student ID <input type="text" id="a-id" value="STU-1002" required /></label>
+        <label style="margin-top:10px;">Citizen Full Name <input type="text" id="a-name" value="Sita Devi Panda" required /></label>
+        <label class="consent-box">
+          <input type="checkbox" id="a-consent" checked />
+          <span>Citizen gave explicit verbal/OTP consent in person.</span>
+        </label>
+        <div class="actions"><button type="submit" class="btn primary">Submit Assisted Verification</button></div>
+      </form>
+    </div>
+
+    <section id="result-area" class="card hidden">
+      <div class="result-header">
+        <div>
+          <span class="label">Tracking ID:</span>
+          <strong id="res-tracking"></strong>
+          <span id="res-type" class="badge"></span>
+          <span id="res-replay" class="badge replay hidden">Idempotent Replay</span>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <button type="button" id="speak-btn" class="btn small">Speak Aloud</button>
+          <span id="res-state" class="badge"></span>
+        </div>
+      </div>
+      <div id="res-stepper" class="stepper"></div>
+      <p id="res-message" class="plain-msg"></p>
+      <div id="res-extra"></div>
+      <h3>Case Audit Trail</h3>
+      <table class="audit-table">
+        <thead><tr><th>Time (UTC)</th><th>Actor</th><th>Transition</th><th>Reason</th></tr></thead>
+        <tbody id="res-audit"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".sms-chip").forEach((c) => {
+        c.addEventListener("click", () => { document.getElementById("sms-input").value = c.dataset.msg; });
+      });
+
+      document.getElementById("sms-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = await postJson("/api/sms", {
+          message: document.getElementById("sms-input").value,
+          language: getSelectedLanguage(),
+        });
+        if (!data) return;
+        document.getElementById("sms-reply").textContent = data.reply;
+        if (data.case) renderCase(data.case);
+      });
+
+      document.getElementById("assisted-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = await postJson("/api/verifications", {
+          student_id: document.getElementById("a-id").value,
+          applicant_name: document.getElementById("a-name").value,
+          language: getSelectedLanguage(),
+          channel: "assisted",
+          operator_id: document.getElementById("a-operator").value,
+          consent_granted: document.getElementById("a-consent").checked,
+          idempotency_key: `csc-${Date.now()}`,
+        });
+        if (data) renderCase(data);
+      });
+    });
+  </script>
+</body>
+</html>

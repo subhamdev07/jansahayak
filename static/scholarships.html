@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Existing Scholarships — Jan Sahayak</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <div class="brand-mark">JS</div>
+      <div>
+        <h1>Jan Sahayak</h1>
+        <p class="subtitle">Existing Scholarship Catalog (Caste, Exam &amp; Income-Merit)</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="/" class="back-btn">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="student-auth-bar" class="card session-banner hidden" style="margin-top:0; margin-bottom:14px;">
+      <div class="result-header">
+        <div>
+          <strong>Student: <span id="bar-name"></span></strong> &middot;
+          14-Digit Unique ID: <strong id="bar-uid"></strong>
+        </div>
+        <a href="/student-login" class="btn small">Switch / Account</a>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <div>
+        <h2>Existing Active Scholarships (<span id="scheme-count">0</span>)</h2>
+        <p class="muted">Select a category below to explore requirements, then click <strong>Apply / Verify</strong> to open the dedicated verification page with scheme-specific document checks.</p>
+      </div>
+      <a href="/apply" class="btn primary small">General Eligibility Check &rarr;</a>
+    </div>
+
+    <div class="presets">
+      <button type="button" class="filter-btn active" data-filter="ALL">All Scholarships (12)</button>
+      <button type="button" class="filter-btn" data-filter="SC/ST">SC/ST (3)</button>
+      <button type="button" class="filter-btn" data-filter="SC/ST/OBC">SC/ST/OBC (3)</button>
+      <button type="button" class="filter-btn" data-filter="Exam-Based">Exam-Based (3)</button>
+      <button type="button" class="filter-btn" data-filter="Income & Merit">Income &amp; Merit (3)</button>
+    </div>
+
+    <div id="catalog-grid" class="scheme-grid"></div>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    let allScholarships = [];
+
+    function formatDocName(key) {
+      const map = {
+        birth_cert: "Birth Cert",
+        caste_cert: "Caste Cert",
+        education_10th: "10th Board",
+        education_12th: "12th Board",
+      };
+      return map[key] || key;
+    }
+
+    function renderCatalog(filterType) {
+      const grid = document.getElementById("catalog-grid");
+      grid.innerHTML = "";
+      const list = filterType === "ALL" ? allScholarships : allScholarships.filter((s) => s.scheme_type === filterType);
+      document.getElementById("scheme-count").textContent = String(list.length);
+
+      list.forEach((s) => {
+        const card = document.createElement("div");
+        card.className = "scheme-card";
+        const docs = (s.rules.required_docs || []).map(formatDocName).join(", ");
+        const examText = s.rules.min_exam_score > 0
+          ? `${s.rules.exam_name || "Qualifying Exam"} (≥ ${s.rules.min_exam_score}%)`
+          : "No Entrance Exam";
+        card.innerHTML = `
+          <div>
+            <span class="badge">${escapeHtml(s.scheme_type)}</span>
+            <h4 style="margin:8px 0 4px;">${escapeHtml(s.name)}</h4>
+            <p class="muted">${escapeHtml(s.description)}</p>
+          </div>
+          <div class="scheme-meta">
+            <span><strong>Castes:</strong> ${escapeHtml(s.rules.allowed_categories.join(", "))}</span>
+            <span><strong>Education:</strong> ${escapeHtml(s.rules.min_education || "10th")}+ &middot; <strong>Max Income:</strong> ₹${escapeHtml(Number(s.rules.max_income).toLocaleString())}</span>
+            <span><strong>Exam:</strong> ${escapeHtml(examText)}</span>
+            <span><strong>Required Docs:</strong> ${escapeHtml(docs)}</span>
+            <span><strong>Deadline:</strong> ${escapeHtml(s.deadline)}</span>
+          </div>
+          <div class="actions" style="margin-top:4px;">
+            <a href="/apply?scheme=${encodeURIComponent(s.scholarship_id)}" class="btn small primary">Apply / Verify</a>
+            <button type="button" class="btn small watch-btn">Watch Deadline</button>
+          </div>
+        `;
+        card.querySelector(".watch-btn").addEventListener("click", async () => {
+          const sid = prompt("Enter your Student ID to watch this scholarship deadline:", "STU-1001");
+          if (!sid) return;
+          await postJson("/api/watchlists", {
+            subscriber_id: sid.trim(),
+            subscriber_type: "student",
+            target_type: "scholarship",
+            target_id: s.scholarship_id,
+            channel: "sms",
+            language: getSelectedLanguage(),
+            consent_granted: true,
+          });
+          alert(`Added ${s.name} to Timely Alerts for ${sid.trim()}.`);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const sess = JSON.parse(localStorage.getItem("jan_sahayak_student_session") || "null");
+        if (sess && sess.account) {
+          document.getElementById("student-auth-bar").classList.remove("hidden");
+          document.getElementById("bar-name").textContent = sess.account.full_name;
+          document.getElementById("bar-uid").textContent = sess.account.unique_id;
+        }
+      } catch {}
+
+      const res = await fetch("/api/scholarships");
+      const data = await res.json();
+      allScholarships = data.scholarships;
+      renderCatalog("ALL");
+
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderCatalog(btn.dataset.filter);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

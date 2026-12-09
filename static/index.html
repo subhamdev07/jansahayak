@@ -3,283 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jan Sahayak — Team SOLENOID (Code Relay 5.0)</title>
+  <title>Jan Sahayak — Citizen &amp; Student Portal</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <h1>Jan Sahayak</h1>
-      <p class="subtitle">Team SOLENOID · Verification, Public Complaint Routing &amp; Timely Alerts</p>
-    </div>
+    <a href="/" class="brand">
+      <div class="brand-mark">JS</div>
+      <div>
+        <h1>Jan Sahayak</h1>
+        <p class="subtitle">Scholarship Verification, Public Grievances &amp; Timely Alerts</p>
+      </div>
+    </a>
     <div class="header-controls">
-      <div class="lang-box">
-        <label for="global-lang">Language:</label>
-        <select id="global-lang">
-          <option value="en">English</option>
-          <option value="hi">हिन्दी (Hindi)</option>
-          <option value="or">ଓଡ଼ିଆ (Odia)</option>
-          <option value="bn">বাংলা (Bengali)</option>
-        </select>
-      </div>
-      <div class="offline-box">
-        <label class="inline-check">
-          <input type="checkbox" id="offline-toggle" />
-          <span>Offline (<span id="offline-count">0</span>)</span>
-        </label>
-        <button type="button" id="sync-queue-btn" class="btn small">Sync</button>
-      </div>
+      <a href="/alerts" class="notif-pill">Notifications (<span id="notif-count">0</span>)</a>
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="verify">1. Verify Scholarships</button>
-    <button class="tab" data-tab="complaints">2. Public Complaints</button>
-    <button class="tab" data-tab="alerts">3. Timely Alerts</button>
-    <button class="tab" data-tab="sms">SMS / USSD</button>
-    <button class="tab" data-tab="assisted">CSC Assisted</button>
-    <button class="tab" data-tab="officer">Officer Review</button>
-  </nav>
-
   <main class="container">
-    <section id="tab-verify" class="panel active">
-      <h2>Feature 1: Certificate &amp; Scholarship Verification (No Uploads)</h2>
-      <div class="presets">
-        <span>Synthetic Students:</span>
-        <button type="button" class="chip" data-id="STU-1001" data-name="Ramesh Kumar Mohanty">STU-1001 · Ramesh (Eligible)</button>
-        <button type="button" class="chip" data-id="STU-1002" data-name="Sita Devi Panda">STU-1002 · Sita (Mismatch)</button>
-        <button type="button" class="chip" data-id="STU-1003" data-name="Bikash Nayak">STU-1003 · Bikash (Income Rule)</button>
-        <button type="button" class="chip" data-id="STU-1004" data-name="Ananya Behera">STU-1004 · Ananya (Missing Cert)</button>
-        <button type="button" class="chip" data-id="STU-1005" data-name="Harihar Majhi">STU-1005 · Harihar (ST)</button>
-      </div>
-
-      <form id="verify-form" class="card">
-        <div class="grid">
-          <label>
-            Student ID (Masked in responses)
-            <input type="text" id="v-id" value="STU-1001" required />
-          </label>
-          <label>
-            Applicant Full Name
-            <input type="text" id="v-name" value="Ramesh Kumar Mohanty" required />
-          </label>
-          <label>
-            Failure / Outcome Drill
-            <select id="v-sim">
-              <option value="auto">Auto (Registry + Rule Engine)</option>
-              <option value="timeout">API Timeout (VERIFICATION_PENDING)</option>
-              <option value="mismatch">Field Mismatch (HUMAN_REVIEW)</option>
-              <option value="low_confidence">Low Confidence (HUMAN_REVIEW)</option>
-            </select>
-          </label>
-        </div>
-        <label class="consent-box">
-          <input type="checkbox" id="v-consent" checked />
-          <span><strong>Compulsory Consent:</strong> Allow Jan Sahayak to verify my registry record and evaluate scholarship eligibility. I can withdraw anytime.</span>
-        </label>
-        <div class="actions">
-          <button type="submit" class="btn primary">Verify via Registry APIs</button>
-          <button type="button" id="v-idempotency-btn" class="btn">Simulate Network Drop &amp; Retry</button>
-        </div>
-      </form>
+    <section class="home-hero">
+      <span class="eyebrow">Digital Governance &middot; Portal</span>
+      <h2>Choose your service portal</h2>
+      <p>Clean, direct access to verified scholarships, public grievances, and live tracking — built for both mobile and desktop.</p>
     </section>
 
-    <section id="tab-complaints" class="panel">
-      <h2>Feature 2: Public Complaint Routing (All Citizens)</h2>
-      <div class="presets">
-        <span>Sample Public Issues:</span>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="751001" data-area="urban" data-lang="hi" data-text="हमारे वार्ड में पानी का पाइप टूटा है">Water · Khordha Urban (WATCO)</button>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="752055" data-area="rural" data-lang="hi" data-text="गाँव में हैंडपंप खराब है">Water · Khordha Rural (RWSS)</button>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="" data-area="auto" data-lang="or" data-text="ଆମ ଗାଁରେ ବିଜୁଳି ତାର ଛିଣ୍ଡି ଯାଇଛି">Electricity · Khordha (TPCODL)</button>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="" data-area="auto" data-lang="hi" data-text="पानी की समस्या है">Water · No PIN (Clarify)</button>
-      </div>
-
-      <form id="complaint-form" class="card">
-        <div class="grid">
-          <label>
-            Citizen Name
-            <input type="text" id="c-name" value="Subham Moharana" required />
-          </label>
-          <label>
-            State
-            <input type="text" id="c-state" value="Odisha" required />
-          </label>
-          <label>
-            District
-            <select id="c-district">
-              <option value="Khordha">Khordha</option>
-              <option value="Cuttack">Cuttack</option>
-              <option value="Puri">Puri</option>
-            </select>
-          </label>
-          <label>
-            PIN Code (Optional)
-            <input type="text" id="c-pin" value="751001" />
-          </label>
-          <label>
-            Area Type
-            <select id="c-area">
-              <option value="auto">Auto (Detect by PIN)</option>
-              <option value="urban">Urban (Tap / Municipal)</option>
-              <option value="rural">Rural (Handpump / Block)</option>
-            </select>
-          </label>
-        </div>
-        <label style="margin-top:12px;">
-          Complaint (Odia, Hindi, Bengali, or English)
-          <textarea id="c-text" rows="3" required>हमारे वार्ड में पानी का पाइप टूटा है</textarea>
-        </label>
-        <label class="consent-box">
-          <input type="checkbox" id="c-consent" checked />
-          <span><strong>Compulsory Consent:</strong> Route this complaint to the local department with live tracking.</span>
-        </label>
-        <div class="actions">
-          <button type="submit" class="btn primary">Route Public Complaint</button>
-        </div>
-      </form>
-    </section>
-
-    <section id="tab-alerts" class="panel">
-      <h2>Feature 3: Timely Alerts (Students &amp; Public Watchlist)</h2>
-      <form id="watchlist-form" class="card">
-        <div class="grid">
-          <label>
-            Subscriber ID (Student or Citizen)
-            <input type="text" id="w-sub" value="STU-1001" required />
-          </label>
-          <label>
-            Subscriber Type
-            <select id="w-subtype">
-              <option value="student">Student</option>
-              <option value="public">Public Citizen</option>
-            </select>
-          </label>
-          <label>
-            Watch Target Type
-            <select id="w-target-type">
-              <option value="scholarship">Scholarship Deadline</option>
-              <option value="case">Tracking ID Status (VER/CMP)</option>
-            </select>
-          </label>
-          <label>
-            Target ID
-            <input type="text" id="w-target-id" value="ODISHA_POST_MATRIC" required />
-          </label>
-          <label>
-            Alert Channel
-            <select id="w-channel">
-              <option value="sms">SMS</option>
-              <option value="voice">Voice</option>
-            </select>
-          </label>
-        </div>
-        <label class="consent-box">
-          <input type="checkbox" id="w-consent" checked />
-          <span><strong>Consent:</strong> Send me 30/15/7-day deadline and live status alerts (with one-tap opt-out).</span>
-        </label>
-        <div class="actions">
-          <button type="submit" class="btn primary">Save to Watchlist</button>
-          <button type="button" id="run-alerts-btn" class="btn">Run Morning Alert Job</button>
-        </div>
-      </form>
-
-      <div class="card">
-        <h3>Watchlists &amp; Sent Alerts</h3>
-        <div id="alerts-board" class="queue-list"></div>
-      </div>
-    </section>
-
-    <section id="tab-sms" class="panel">
-      <h2>Basic-Phone SMS / USSD Gateway</h2>
-      <div class="card">
-        <div class="presets">
-          <button type="button" class="sms-chip" data-msg="HELP">HELP</button>
-          <button type="button" class="sms-chip" data-msg="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT">CHECK STU-1001</button>
-          <button type="button" class="sms-chip" data-msg="CHECK STU-1005 Harihar Majhi CONSENT">CHECK STU-1005</button>
-        </div>
-        <form id="sms-form">
-          <label>
-            SMS Command
-            <input type="text" id="sms-input" value="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT" required />
-          </label>
-          <div class="actions">
-            <button type="submit" class="btn primary">Send SMS</button>
-          </div>
-        </form>
-        <pre id="sms-reply" class="sms-screen">Ready for SMS command...</pre>
-      </div>
-    </section>
-
-    <section id="tab-assisted" class="panel">
-      <h2>Assisted Mode (CSC / Gram Panchayat Operator)</h2>
-      <form id="assisted-form" class="card">
-        <div class="grid">
-          <label>
-            Operator ID (Required)
-            <input type="text" id="a-operator" value="CSC-KHD-04" required />
-          </label>
-          <label>
-            Student ID
-            <input type="text" id="a-id" value="STU-1002" required />
-          </label>
-          <label>
-            Applicant Name
-            <input type="text" id="a-name" value="Sita Devi Panda" required />
-          </label>
-        </div>
-        <label class="consent-box">
-          <input type="checkbox" id="a-consent" checked />
-          <span>Citizen gave explicit verbal/OTP consent in person.</span>
-        </label>
-        <div class="actions">
-          <button type="submit" class="btn primary">Submit Assisted Check</button>
-        </div>
-      </form>
-    </section>
-
-    <section id="tab-officer" class="panel">
-      <h2>Shared Human Review Queue</h2>
-      <div class="actions">
-        <button type="button" id="refresh-queue-btn" class="btn">Refresh Queue</button>
-      </div>
-      <div id="officer-queue" class="queue-list"></div>
-    </section>
-
-    <section id="result-area" class="card hidden">
-      <div class="result-header">
+    <div class="choice-grid">
+      <div class="choice-card">
         <div>
-          <span class="label">Tracking ID:</span>
-          <strong id="res-tracking"></strong>
-          <span id="res-type" class="badge"></span>
-          <span id="res-replay" class="badge replay hidden">Idempotent Replay</span>
+          <span class="badge">01 &middot; Student</span>
+          <h3>Student Portal</h3>
+          <p class="muted">Sign in with your 14-digit Unique ID or register with Aadhaar to verify records and apply for 12 scholarships.</p>
         </div>
         <div class="actions" style="margin-top:0;">
-          <button type="button" id="speak-btn" class="btn small">Speak Aloud</button>
-          <span id="res-state" class="badge"></span>
+          <a href="/student-login" class="btn primary">Student Login / Register &rarr;</a>
         </div>
       </div>
-      <p id="res-message" class="plain-msg"></p>
-      <div id="res-extra"></div>
-      <div class="actions">
-        <button type="button" id="res-watch-btn" class="btn">Watch Case in Timely Alerts</button>
-        <button type="button" id="res-retry-btn" class="btn">Retry Pending Verification</button>
-        <button type="button" id="res-withdraw-btn" class="btn danger">Withdraw Consent</button>
+
+      <div class="choice-card">
+        <div>
+          <span class="badge">02 &middot; Public</span>
+          <h3>Public Grievances</h3>
+          <p class="muted">Submit local complaints in Indian languages and track automatic department routing in real time.</p>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <a href="/complaints" class="btn primary">File Complaint &rarr;</a>
+          <a href="/track" class="btn">Track Status</a>
+        </div>
       </div>
-      <h3>Append-Only Audit Log</h3>
-      <table class="audit-table">
-        <thead>
-          <tr>
-            <th>Time (UTC)</th>
-            <th>Actor</th>
-            <th>Transition</th>
-            <th>Reason</th>
-          </tr>
-        </thead>
-        <tbody id="res-audit"></tbody>
-      </table>
-    </section>
+
+      <div class="choice-card">
+        <div>
+          <span class="badge">03 &middot; Officer</span>
+          <h3>Officer Console</h3>
+          <p class="muted">Review flagged scholarship mismatches and oversee public complaint escalations with audit logs.</p>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <a href="/officer" class="btn primary">Open Officer Portal &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Quick Citizen Utilities</h3>
+      <div class="sub-links">
+        <a href="/track" class="btn">Live Roadmap Tracker</a>
+        <a href="/alerts" class="btn">Timely Alerts Log</a>
+        <a href="/service-desk" class="btn">SMS &amp; CSC Desk</a>
+      </div>
+    </div>
   </main>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/common.js"></script>
 </body>
 </html>

@@ -29,6 +29,33 @@ def _pin_matches(pin_code: str, prefixes_str: str) -> bool:
     return any(pin_code.startswith(p.strip()) for p in prefixes_str.split(",") if p.strip())
 
 
+_CODE_MIXED_ALIASES = {
+    "pani": "water",
+    "paani": "water",
+    "nal": "tap",
+    "chapakal": "handpump",
+    "hand pump": "handpump",
+    "bijli": "electricity",
+    "bijuli": "electricity",
+    "current": "electricity",
+    "chawal": "rice",
+    "chaur": "rice",
+    "rasan": "ration",
+    "nala": "drain",
+    "naali": "drain",
+    "kachra": "garbage",
+    "sadak": "road",
+}
+
+
+def _normalize_complaint_text(text: str) -> str:
+    lowered = text.lower()
+    for alias, canonical in _CODE_MIXED_ALIASES.items():
+        if alias in lowered and canonical not in lowered:
+            lowered = f"{lowered} {canonical}"
+    return lowered
+
+
 def route_public_complaint(
     *,
     complaint_text: str,
@@ -52,7 +79,7 @@ def route_public_complaint(
     if not shortlist:
         shortlist = [d for d in all_depts if d["state"].lower() == state_l]
 
-    lowered = complaint_text.lower()
+    lowered = _normalize_complaint_text(complaint_text)
     scored: list[tuple[int, dict[str, Any]]] = []
     for dept in shortlist:
         hits = sum(1 for kw in dept["keywords"] if kw in lowered)

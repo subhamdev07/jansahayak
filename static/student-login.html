@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Login &amp; Registration — Jan Sahayak</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <div class="brand-mark">JS</div>
+      <div>
+        <h1>Jan Sahayak</h1>
+        <p class="subtitle">Student Login &amp; 14-Digit Unique ID Registration</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="/" class="back-btn">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="expired-banner" class="rect-card plain-msg error-msg hidden" style="margin-bottom:16px;">
+      Your previous session ended after 5 minutes of inactivity. Please sign in again to continue.
+    </div>
+
+    <div id="existing-session" class="rect-card session-banner hidden" style="margin-bottom:18px;">
+      <div class="result-header">
+        <div>
+          <strong>Signed in as <span id="sess-name"></span></strong>
+          <p class="muted">14-Digit Unique ID: <strong id="sess-uid"></strong> &middot; Aadhaar: <span id="sess-aadhaar"></span></p>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <a href="/apply" class="btn primary small">Apply / Verify &rarr;</a>
+          <a href="/scholarships" class="btn small">Scholarships</a>
+          <button type="button" id="logout-btn" class="btn small danger">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="new-id-banner" class="rect-card session-banner hidden" style="margin-bottom:18px;">
+      <h3>Account Created! Save Your 14-Digit Unique ID</h3>
+      <p style="font-size:1.05rem; margin:6px 0;">
+        Your Database-Generated 14-Digit Unique ID:
+        <strong id="issued-uid" style="font-size:1.25rem;"></strong>
+      </p>
+      <p class="muted">Use this 14-digit Unique ID (or your Aadhaar) and password whenever you log in.</p>
+      <div class="actions">
+        <a href="/scholarships" class="btn primary">Continue to Scholarships &rarr;</a>
+      </div>
+    </div>
+
+    <div id="reset-ok-banner" class="rect-card session-banner hidden" style="margin-bottom:18px;">
+      Password updated successfully. You can now log in below using your new password.
+    </div>
+
+    <div id="forgot-card" class="rect-card hidden" style="max-width:480px; margin:18px auto;">
+      <h3>Reset Student Password</h3>
+      <p class="muted" style="margin-bottom:14px;">Enter your 14-digit Unique ID or 12-digit Aadhaar number to confirm your account, then set a new password.</p>
+      <div id="forgot-step-1">
+        <label>
+          14-Digit Unique ID or 12-Digit Aadhaar
+          <input type="text" id="f-ident" placeholder="20260000001001 or 999900001001" required />
+        </label>
+        <div id="forgot-err-1" class="plain-msg error-msg hidden"></div>
+        <div class="actions" style="margin-top:14px;">
+          <button type="button" id="f-verify-btn" class="btn primary" style="flex:1;">Verify ID / Aadhaar</button>
+          <button type="button" class="btn forgot-back-btn">Back to Login</button>
+        </div>
+      </div>
+
+      <form id="forgot-step-2" class="hidden">
+        <div class="plain-msg" style="margin-top:0;">Account confirmed! Set your new password below.</div>
+        <label style="margin-top:12px;">
+          New Password (Min 8 characters)
+          <input type="password" id="f-new-pass" minlength="8" placeholder="Enter new password" required />
+        </label>
+        <label style="margin-top:12px;">
+          Confirm New Password
+          <input type="password" id="f-confirm-pass" minlength="8" placeholder="Re-enter new password" required />
+        </label>
+        <div id="forgot-err-2" class="plain-msg error-msg hidden"></div>
+        <div class="actions" style="margin-top:14px;">
+          <button type="submit" class="btn primary" style="flex:1;">Update Password</button>
+          <button type="button" class="btn forgot-back-btn">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="auth-forms-grid" class="rect-grid">
+      <form id="login-form" class="rect-card">
+        <h3>Student Login</h3>
+        <p class="muted" style="margin-bottom:14px;">Enter your 14-digit Unique ID or 12-digit Aadhaar number and password.</p>
+        <label>
+          14-Digit Unique ID or 12-Digit Aadhaar
+          <input type="text" id="l-ident" placeholder="20260000001001 or 999900001001" required />
+        </label>
+        <label style="margin-top:12px;">
+          Password
+          <input type="password" id="l-pass" placeholder="Enter password" required />
+        </label>
+        <div class="actions" style="margin-top:18px;">
+          <button type="submit" class="btn primary" style="width:100%;">Login to Student Portal</button>
+          <button type="button" id="show-forgot-btn" class="btn" style="width:100%;">Forgot Password?</button>
+        </div>
+      </form>
+
+      <form id="register-form" class="rect-card">
+        <h3>New Student — Create Account</h3>
+        <p class="muted" style="margin-bottom:14px;">Register with a 12-digit Aadhaar number and strong password to get your 14-digit Unique ID.</p>
+        <label>
+          Student Full Name
+          <input type="text" id="r-name" placeholder="e.g. Kiran Patra" required />
+        </label>
+        <label style="margin-top:12px;">
+          12-Digit Aadhaar Number (Synthetic / Demo)
+          <input type="text" id="r-aadhaar" pattern="\d{12}" maxlength="12" placeholder="12 digits e.g. 888812345678" required />
+        </label>
+        <label style="margin-top:12px;">
+          Create Password (Min 8 characters)
+          <input type="password" id="r-pass" minlength="8" placeholder="Create strong password (min 8 chars)" required />
+        </label>
+        <div class="actions" style="margin-top:18px;">
+          <button type="submit" class="btn primary" style="width:100%;">Create Account &amp; Get 14-Digit ID</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    const SESSION_KEY = "jan_sahayak_student_session";
+
+    function saveStudentSession(payload) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      localStorage.setItem("jan_sahayak_student_last_active", String(Date.now()));
+    }
+
+    async function showCurrentSession() {
+      try {
+        const authRes = await fetch("/api/auth/me");
+        const authData = await authRes.json();
+        if (!authData.authenticated || !authData.user || authData.user.role !== "student") {
+          localStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem("jan_sahayak_student_last_active");
+          document.getElementById("existing-session").classList.add("hidden");
+          return;
+        }
+        const raw = localStorage.getItem(SESSION_KEY);
+        const sess = raw ? JSON.parse(raw) : null;
+        document.getElementById("existing-session").classList.remove("hidden");
+        document.getElementById("sess-name").textContent = (sess && sess.account && sess.account.full_name) || authData.user.name;
+        document.getElementById("sess-uid").textContent = (sess && sess.account && sess.account.unique_id) || authData.user.sub;
+        document.getElementById("sess-aadhaar").textContent = (sess && sess.account && sess.account.aadhaar_masked) || "Verified";
+      } catch {}
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("expired") === "1") {
+        document.getElementById("expired-banner").classList.remove("hidden");
+      }
+      showCurrentSession();
+
+      document.getElementById("logout-btn").addEventListener("click", async () => {
+        await fetch("/api/logout", { method: "POST" });
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem("jan_sahayak_student_last_active");
+        document.getElementById("existing-session").classList.add("hidden");
+      });
+
+      document.getElementById("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = await postJson("/api/student/login", {
+          identifier: document.getElementById("l-ident").value.trim(),
+          password: document.getElementById("l-pass").value,
+        });
+        if (!data) return;
+        saveStudentSession(data);
+        window.location.href = "/scholarships";
+      });
+
+      document.getElementById("register-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = await postJson("/api/student/register", {
+          full_name: document.getElementById("r-name").value.trim(),
+          aadhaar_number: document.getElementById("r-aadhaar").value.trim(),
+          password: document.getElementById("r-pass").value,
+        });
+        if (!data) return;
+        saveStudentSession(data);
+        document.getElementById("new-id-banner").classList.remove("hidden");
+        document.getElementById("issued-uid").textContent = data.account.unique_id;
+        showCurrentSession();
+      });
+
+      let confirmedResetIdent = "";
+
+      document.getElementById("show-forgot-btn").addEventListener("click", () => {
+        confirmedResetIdent = "";
+        document.getElementById("reset-ok-banner").classList.add("hidden");
+        document.getElementById("forgot-err-1").classList.add("hidden");
+        document.getElementById("forgot-err-2").classList.add("hidden");
+        document.getElementById("forgot-step-1").classList.remove("hidden");
+        document.getElementById("forgot-step-2").classList.add("hidden");
+        document.getElementById("auth-forms-grid").classList.add("hidden");
+        document.getElementById("forgot-card").classList.remove("hidden");
+      });
+
+      document.querySelectorAll(".forgot-back-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("forgot-card").classList.add("hidden");
+          document.getElementById("auth-forms-grid").classList.remove("hidden");
+        });
+      });
+
+      document.getElementById("f-verify-btn").addEventListener("click", async () => {
+        const err = document.getElementById("forgot-err-1");
+        err.classList.add("hidden");
+        const ident = document.getElementById("f-ident").value.trim();
+        if (!ident || ident.length < 12) {
+          err.textContent = "Enter a valid 14-digit Unique ID or 12-digit Aadhaar.";
+          err.classList.remove("hidden");
+          return;
+        }
+        const res = await fetch("/api/student/forgot-password/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier: ident }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          err.textContent = data.detail || "Account not found.";
+          err.classList.remove("hidden");
+          return;
+        }
+        confirmedResetIdent = ident;
+        document.getElementById("forgot-step-1").classList.add("hidden");
+        document.getElementById("forgot-step-2").classList.remove("hidden");
+      });
+
+      document.getElementById("forgot-step-2").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = document.getElementById("forgot-err-2");
+        err.classList.add("hidden");
+        const newPw = document.getElementById("f-new-pass").value;
+        const confirmPw = document.getElementById("f-confirm-pass").value;
+        if (newPw !== confirmPw) {
+          err.textContent = "New password and confirm password do not match.";
+          err.classList.remove("hidden");
+          return;
+        }
+        const res = await fetch("/api/student/forgot-password/reset", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier: confirmedResetIdent,
+            new_password: newPw,
+            confirm_password: confirmPw,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          err.textContent = data.detail || "Unable to update password.";
+          err.classList.remove("hidden");
+          return;
+        }
+        document.getElementById("f-new-pass").value = "";
+        document.getElementById("f-confirm-pass").value = "";
+        document.getElementById("forgot-card").classList.add("hidden");
+        document.getElementById("auth-forms-grid").classList.remove("hidden");
+        document.getElementById("l-ident").value = confirmedResetIdent;
+        document.getElementById("l-pass").value = "";
+        document.getElementById("reset-ok-banner").classList.remove("hidden");
+      });
+    });
+  </script>
+</body>
+</html>
