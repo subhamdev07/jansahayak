@@ -11,11 +11,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import db, registries, translator
+from app import db, grievance_router, registries, translator
 from app.models import (
     CaseCreateRequest,
     CaseResponse,
     ConsentWithdrawRequest,
+    GrievanceRequest,
     OfficerReviewRequest,
     RetryVerificationRequest,
     SmsCommandRequest,
@@ -404,3 +405,90 @@ def handle_sms_command(payload: SmsCommandRequest) -> dict[str, Any]:
         "reply": "Unrecognized SMS command. Send HELP for valid commands.",
         "case": None,
     }
+
+
+@app.post("/api/grievances", response_model=CaseResponse)
+def submit_grievance(payload: GrievanceRequest) -> CaseResponse:
+    """Classify a multilingual voice/text grievance and route it to the regional department."""
+    db.init_db()
+
+    if not payload.consent_granted:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit citizen consent is compulsory before logging or routing a grievance.",
+        )
+
+    if payload.idempotency_key:
+        existing = db.get_case_by_idempotency_key(payload.idempotency_key)
+        if existing is not None:
+            return _build_case_response(existing, idempotency_replay=True)
+
+    tracking_id = _generate_tracking_id()
+    actor = payload.operator_id if payload.channel == "assisted" and payload.operator_id else payload.channel
+
+    db.create_case(
+        {
+            "tracking_id": tracking_id,
+            "applicant_id": f"GRV-{payload.district.upper()[:4]}",
+            "applicant_name": payload.citizen_name.strip(),
+            "scheme_id": "GRIEVANCE_ROUTING",
+            "language": payload.language,
+            "channel": payload.channel,
+            "operator_id": payload.operator_id,
+            "state": "CONSENT_GIVEN",
+            "consent_status": "GRANTED",
+            "consent_scope": "Route civic grievance to local department and share status updates",
+            "idempotency_key": payload.idempotency_key,
+            "summary": {},
+            "decision_reason": "CONSENT_RECORDED",
+        }
+    )
+
+    db.append_audit_log(
+        tracking_id=tracking_id,
+        actor=actor,
+        from_state="INITIATED",
+        to_state="CONSENT_GIVEN",
+        reason="Explicit citizen consent granted for grievance routing",
+        details={"state": payload.state, "district": payload.district},
+    )
+
+    routing = grievance_router.route_grievance(
+        complaint_text=payload.complaint_text,
+        state=payload.state,
+        district=payload.district,
+    )
+
+    target_state = "HUMAN_REVIEW" if routing.needs_human_review else "COMPLETED"
+    reason_code = "GRIEVANCE_HUMAN_TRIAGE" if routing.needs_human_review else "GRIEVANCE_ROUTED"
+
+    summary = {
+        "tracking_id": tracking_id,
+        "state": payload.state,
+        "district": payload.district,
+        "canonical_category": routing.canonical_category,
+        "department_name": routing.department_name,
+        "helpline": routing.helpline,
+        "sla_hours": routing.sla_hours,
+        "resolution_scope": routing.resolution_scope,
+        "confidence": routing.confidence,
+        "matched_keywords": routing.matched_keywords,
+    }
+
+    updated = db.update_case_state(
+        tracking_id,
+        state=target_state,
+        decision_reason=reason_code,
+        summary=summary,
+    )
+
+    db.append_audit_log(
+        tracking_id=tracking_id,
+        actor="grievance_router",
+        from_state="CONSENT_GIVEN",
+        to_state=target_state,
+        reason=f"{reason_code}: {routing.department_name}",
+        details=summary,
+    )
+
+    return _build_case_response(updated)

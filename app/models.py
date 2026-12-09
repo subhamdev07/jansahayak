@@ -79,3 +79,17 @@ class CaseResponse(BaseModel):
     summary: dict[str, Any]
     idempotency_replay: bool = False
     audit_logs: list[dict[str, Any]]
+
+
+class GrievanceRequest(BaseModel):
+    """Payload for voice/text civic grievance routing across regional departments."""
+
+    citizen_name: str = Field(..., min_length=2, max_length=120)
+    state: str = Field(default="Odisha", min_length=2, max_length=60)
+    district: str = Field(default="Khordha", min_length=2, max_length=60)
+    language: Literal["en", "hi", "or", "bn"] = Field(default="en")
+    complaint_text: str = Field(..., min_length=4, max_length=1000)
+    channel: Literal["web", "voice", "sms", "assisted"] = Field(default="web")
+    operator_id: str | None = Field(default=None, max_length=64)
+    consent_granted: bool = Field(...)
+    idempotency_key: str | None = Field(default=None, max_length=128)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-SUPPORTED_LANGUAGES = {"en", "hi", "or"}
+SUPPORTED_LANGUAGES = {"en", "hi", "or", "bn"}
 
 _MESSAGES: dict[str, dict[str, str]] = {
     "ELIGIBLE_VERIFIED": {
@@ -66,6 +66,18 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "hi": "मानव अधिकारी द्वारा समीक्षा कर बंद किया गया। कारण: {officer_note}",
         "or": "ଅଧିକାରୀଙ୍କ ଦ୍ୱାରା ସମୀକ୍ଷା କରି ବନ୍ଦ କରାଯାଇଛି। କାରଣ: {officer_note}",
     },
+    "GRIEVANCE_ROUTED": {
+        "en": "Complaint routed to {department_name} (Helpline: {helpline}, SLA: {sla_hours}h). Track with ID {tracking_id}.",
+        "hi": "शिकायत {department_name} को भेज दी गई है (हेल्पलाइन: {helpline}, समय सीमा: {sla_hours} घंटे)। ट्रैकिंग आईडी: {tracking_id}।",
+        "or": "ଅଭିଯୋଗ {department_name} କୁ ପଠାଯାଇଛି (ହେଲ୍ପଲାଇନ୍: {helpline}, ସମୟ ସୀମା: {sla_hours} ଘଣ୍ଟା)। ଟ୍ରାକିଂ ଆଇଡି: {tracking_id}।",
+        "bn": "অভিযোগ {department_name}-এ পাঠানো হয়েছে (হেল্পলাইন: {helpline}, সময়সীমা: {sla_hours} ঘণ্টা)। ট্র্যাকিং আইডি: {tracking_id}।",
+    },
+    "GRIEVANCE_HUMAN_TRIAGE": {
+        "en": "Complaint is ambiguous or mentions multiple issues; routed to {department_name} for human triage—no auto-closure.",
+        "hi": "शिकायत स्पष्ट नहीं है या एक से अधिक समस्याएं हैं; मानव समीक्षा के लिए {department_name} को भेजा गया है।",
+        "or": "ଅଭିଯୋଗ ସ୍ପଷ୍ଟ ନୁହେଁ କିମ୍ବା ଏକାଧିକ ସମସ୍ୟା ଅଛି; ମାନବ ସମୀକ୍ଷା ପାଇଁ {department_name} କୁ ପଠାଯାଇଛି।",
+        "bn": "অভিযোগটি অস্পষ্ট বা একাধিক বিষয় রয়েছে; মানব পর্যালোচনার জন্য {department_name}-এ পাঠানো হয়েছে।",
+    },
     "UNKNOWN_SCHEME": {
         "en": "Selected scheme is not recognized. Please choose a valid Odisha scholarship scheme.",
         "hi": "चयनित योजना मान्य नहीं है। कृपया सही ओडिशा छात्रवृत्ति योजना चुनें।",
@@ -99,6 +111,10 @@ def format_plain_message(
     ctx.setdefault("missing_list", "Certificate")
     ctx.setdefault("officer_note", "Eligibility criteria not met.")
     ctx.setdefault("recommended_scheme", "None")
+    ctx.setdefault("department_name", "District Grievance Cell")
+    ctx.setdefault("helpline", "181")
+    ctx.setdefault("sla_hours", 48)
+    ctx.setdefault("tracking_id", "")
 
     try:
         return template.format(**ctx)
