@@ -1,0 +1,8 @@
+{
+  "appId": "com.solenoid.jansahayak",
+  "appName": "Jan Sahayak",
+  "webDir": "static",
+  "server": {
+    "androidScheme": "https"
+  }
+}

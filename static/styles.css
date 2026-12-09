@@ -32,13 +32,40 @@ body {
 .topbar h1 { margin: 0; font-size: 1.35rem; }
 .subtitle { margin: 2px 0 0; font-size: 0.85rem; color: #bcccdc; }
 
-.lang-box select, input, select {
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.offline-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.inline-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.inline-check input { width: auto; margin: 0; }
+
+.lang-box select, input, select, textarea {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.95rem;
   width: 100%;
   margin-top: 4px;
+  font-family: inherit;
 }
 
 .lang-box select { width: auto; margin-top: 0; }
@@ -94,6 +121,8 @@ body {
 
 label { display: block; font-size: 0.88rem; font-weight: 600; color: var(--text); }
 
+.muted-note { font-size: 0.85rem; color: var(--muted); margin: 4px 0 10px; }
+
 .consent-box {
   display: flex;
   gap: 10px;
@@ -115,7 +144,7 @@ label { display: block; font-size: 0.88rem; font-weight: 600; color: var(--text)
   margin-top: 8px;
 }
 
-.chip, .sms-chip, .btn {
+.chip, .sms-chip, .grv-chip, .btn {
   padding: 8px 12px;
   border-radius: 6px;
   border: 1px solid var(--border);
@@ -125,6 +154,7 @@ label { display: block; font-size: 0.88rem; font-weight: 600; color: var(--text)
   font-weight: 600;
 }
 
+.btn.small { padding: 5px 10px; font-size: 0.82rem; }
 .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
 .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
 

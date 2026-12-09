@@ -3,27 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HaqSetu — AI for Bharat</title>
+  <title>Jan Sahayak — Team SOLENOID (Code Relay 5.0)</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div>
-      <h1>HaqSetu</h1>
-      <p class="subtitle">Scholarship &amp; Certificate Eligibility Desk — Code Relay 5.0</p>
+      <h1>Jan Sahayak</h1>
+      <p class="subtitle">Team SOLENOID · Vernacular Governance &amp; Grievance Assistant</p>
     </div>
-    <div class="lang-box">
-      <label for="global-lang">Language:</label>
-      <select id="global-lang">
-        <option value="en">English</option>
-        <option value="hi">हिन्दी (Hindi)</option>
-        <option value="or">ଓଡ଼ିଆ (Odia)</option>
-      </select>
+    <div class="header-controls">
+      <div class="lang-box">
+        <label for="global-lang">Language:</label>
+        <select id="global-lang">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="or">ଓଡ଼ିଆ (Odia)</option>
+          <option value="bn">বাংলা (Bengali)</option>
+        </select>
+      </div>
+      <div class="offline-box">
+        <label class="inline-check">
+          <input type="checkbox" id="offline-toggle" />
+          <span>Offline Mode (<span id="offline-count">0</span> queued)</span>
+        </label>
+        <button type="button" id="sync-queue-btn" class="btn small">Sync Now</button>
+      </div>
     </div>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="citizen">Citizen Desk</button>
+    <button class="tab active" data-tab="citizen">Verify &amp; Scan</button>
+    <button class="tab" data-tab="grievance">Grievance Desk</button>
     <button class="tab" data-tab="sms">SMS / USSD</button>
     <button class="tab" data-tab="assisted">CSC Assisted</button>
     <button class="tab" data-tab="officer">Officer Review</button>
@@ -31,16 +42,16 @@
 
   <main class="container">
     <section id="tab-citizen" class="panel active">
-      <h2>Citizen Eligibility Check (No Document Uploads)</h2>
+      <h2>Scholarship &amp; Certificate Check (API-First, No Upload Required)</h2>
       <div class="presets">
         <span>Real-Life Odisha Scenarios:</span>
-        <button type="button" class="chip" data-id="STU-1001" data-name="Ramesh Kumar Mohanty" data-story="Cuttack (Ravenshaw College) — First-gen OBC student on 2G network; avoids 3 cyber-café trips for Post-Matric Scholarship.">STU-1001 · Ramesh (Cuttack)</button>
-        <button type="button" class="chip" data-id="STU-1002" data-name="Sita Devi Panda" data-story="Khordha (BJB College) — Aadhaar says 'Sita Devi Panda', caste cert says 'Sita D. Panda'. HaqSetu avoids auto-rejection.">STU-1002 · Sita (Khordha)</button>
-        <button type="button" class="chip" data-id="STU-1003" data-name="Bikash Nayak" data-story="Puri (SCS College) — Family income ₹3.4L exceeds Post-Matric ₹2.5L cap; HaqSetu recommends Merit-cum-Means (₹4.5L cap).">STU-1003 · Bikash (Puri)</button>
-        <button type="button" class="chip" data-id="STU-1004" data-name="Ananya Behera" data-story="Ganjam (Khallikote) — Domicile certificate expired; receives early renewal alert before Dec 31 deadline.">STU-1004 · Ananya (Ganjam)</button>
-        <button type="button" class="chip" data-id="STU-1005" data-name="Harihar Majhi" data-story="Kalahandi (Bhawanipatna) — ST student on a basic keypad phone; verifies via SMS without internet or uploads.">STU-1005 · Harihar (Kalahandi)</button>
+        <button type="button" class="chip" data-id="STU-1001" data-name="Ramesh Kumar Mohanty" data-story="Cuttack (Ravenshaw College) — First-gen OBC student on 2G network; verifies via APIs instead of 3 cyber-café upload trips.">STU-1001 · Ramesh (Cuttack)</button>
+        <button type="button" class="chip" data-id="STU-1002" data-name="Sita Devi Panda" data-story="Khordha (BJB College) — Aadhaar says 'Sita Devi Panda', caste cert says 'Sita D. Panda'. Jan Sahayak avoids auto-rejection.">STU-1002 · Sita (Khordha)</button>
+        <button type="button" class="chip" data-id="STU-1003" data-name="Bikash Nayak" data-story="Puri (SCS College) — Family income ₹3.4L exceeds Post-Matric ₹2.5L cap; recommends Merit-cum-Means (₹4.5L cap).">STU-1003 · Bikash (Puri)</button>
+        <button type="button" class="chip" data-id="STU-1004" data-name="Ananya Behera" data-story="Ganjam (Khallikote) — Domicile certificate expired; receives early renewal alert before deadline.">STU-1004 · Ananya (Ganjam)</button>
+        <button type="button" class="chip" data-id="STU-1005" data-name="Harihar Majhi" data-story="Kalahandi (Bhawanipatna) — ST student on basic keypad phone; verifies via SMS without internet.">STU-1005 · Harihar (Kalahandi)</button>
       </div>
-      <p id="scenario-story" class="story-banner">Cuttack (Ravenshaw College) — First-gen OBC student on 2G network; avoids 3 cyber-café trips for Post-Matric Scholarship.</p>
+      <p id="scenario-story" class="story-banner">Cuttack (Ravenshaw College) — First-gen OBC student on 2G network; verifies via APIs instead of 3 cyber-café upload trips.</p>
 
       <form id="citizen-form" class="card">
         <div class="grid">
@@ -62,7 +73,7 @@
           <label>
             Demo Failure Simulator
             <select id="c-failure">
-              <option value="normal">Normal (Happy / Registry Rule)</option>
+              <option value="normal">Normal (Registry Rule)</option>
               <option value="timeout">API Timeout (VERIFICATION_PENDING)</option>
               <option value="low_confidence">Low Confidence (HUMAN_REVIEW)</option>
               <option value="mismatch">Name Mismatch (HUMAN_REVIEW)</option>
@@ -73,7 +84,7 @@
         <label class="consent-box">
           <input type="checkbox" id="c-consent" checked />
           <span>
-            <strong>Compulsory Privacy &amp; Consent:</strong> I allow HaqSetu to verify my Academic,
+            <strong>Compulsory Privacy &amp; Consent:</strong> I allow Jan Sahayak to verify my Academic,
             Income, and Caste/Domicile records via Odisha registry APIs. I can withdraw consent anytime.
           </span>
         </label>
@@ -81,6 +92,73 @@
         <div class="actions">
           <button type="submit" class="btn primary">Verify via Registry APIs</button>
           <button type="button" id="c-idempotency-btn" class="btn">Simulate Network Drop &amp; Retry</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <h3>Forgiving OCR Fallback (Only When Registry Record Is Missing)</h3>
+        <p class="muted-note">Auto-compresses photo on device (HTML5 Canvas) and tolerates minor spelling typos before submission.</p>
+        <div class="grid">
+          <label>
+            Select Document Image (Optional)
+            <input type="file" id="ocr-file" accept="image/*" />
+          </label>
+          <div id="ocr-status" class="breakdown-item">
+            <strong>Compression &amp; Typo Check</strong>
+            <span>No image selected. API verification is preferred.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-grievance" class="panel">
+      <h2>Vernacular Grievance Desk (2-Stage Regional Department Routing)</h2>
+      <div class="presets">
+        <span>Sample Regional Complaints:</span>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-lang="hi" data-text="हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा">Water · Khordha (Hindi)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Ganjam" data-lang="or" data-text="ଆମ ଗାଁରେ ବିଜୁଳି ତାର ଛିଣ୍ଡି ଯାଇଛି">Electricity · Ganjam (Odia)</button>
+        <button type="button" class="grv-chip" data-state="West Bengal" data-district="Kolkata" data-lang="bn" data-text="রেশন কার্ডে চাল পাচ্ছি না">Ration · Kolkata (Bengali)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Puri" data-lang="en" data-text="Please help with my issue">Ambiguous · Puri (Human Triage)</button>
+      </div>
+
+      <form id="grievance-form" class="card">
+        <div class="grid">
+          <label>
+            Citizen Name
+            <input type="text" id="g-name" value="Subham Moharana" required />
+          </label>
+          <label>
+            State
+            <select id="g-state">
+              <option value="Odisha">Odisha</option>
+              <option value="West Bengal">West Bengal</option>
+            </select>
+          </label>
+          <label>
+            District
+            <select id="g-district">
+              <option value="Khordha">Khordha</option>
+              <option value="Cuttack">Cuttack</option>
+              <option value="Ganjam">Ganjam</option>
+              <option value="Kalahandi">Kalahandi</option>
+              <option value="Puri">Puri</option>
+              <option value="Kolkata">Kolkata</option>
+            </select>
+          </label>
+        </div>
+
+        <label style="margin-top:12px;">
+          Complaint (Hindi, Odia, Bengali, or English)
+          <textarea id="g-text" rows="3" required>हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा</textarea>
+        </label>
+
+        <label class="consent-box">
+          <input type="checkbox" id="g-consent" checked />
+          <span><strong>Compulsory Consent:</strong> I consent to route this complaint to the resolved local department.</span>
+        </label>
+
+        <div class="actions">
+          <button type="submit" class="btn primary">Classify &amp; Route Complaint</button>
         </div>
       </form>
     </section>
@@ -98,7 +176,7 @@
         <form id="sms-form">
           <label>
             SMS Text Command
-            <input type="text" id="sms-input" value="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT" required />
+            <input type="text" id="sms-input" value="CHECK STU-1005 Harihar Majhi CONSENT" required />
           </label>
           <div class="actions">
             <button type="submit" class="btn primary">Send SMS</button>
@@ -157,7 +235,10 @@
           <strong id="res-tracking"></strong>
           <span id="res-replay" class="badge replay hidden">Idempotent Replay</span>
         </div>
-        <span id="res-state" class="badge"></span>
+        <div class="actions" style="margin-top:0;">
+          <button type="button" id="speak-btn" class="btn small">Speak Aloud</button>
+          <span id="res-state" class="badge"></span>
+        </div>
       </div>
       <p id="res-message" class="plain-msg"></p>
       <div id="res-breakdown" class="breakdown-grid"></div>

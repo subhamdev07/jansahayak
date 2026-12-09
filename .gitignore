@@ -16,6 +16,10 @@ venv/
 *.sqlite
 *.sqlite3
 
+# Node / Capacitor
+node_modules/
+android/app/build/
+
 # IDE / OS
 .vscode/
 .idea/

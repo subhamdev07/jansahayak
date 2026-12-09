@@ -1,7 +1,70 @@
+const OFFLINE_KEY = "jan_sahayak_offline_queue";
 const langSelect = document.getElementById("global-lang");
+const offlineToggle = document.getElementById("offline-toggle");
+const offlineCountEl = document.getElementById("offline-count");
 const resultArea = document.getElementById("result-area");
+
 let currentTrackingId = null;
 let lastIdempotencyKey = null;
+let lastPlainMessage = "";
+
+function getOfflineQueue() {
+  try {
+    return JSON.parse(localStorage.getItem(OFFLINE_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineQueue(items) {
+  localStorage.setItem(OFFLINE_KEY, JSON.stringify(items));
+  offlineCountEl.textContent = String(items.length);
+}
+
+saveOfflineQueue(getOfflineQueue());
+
+function enqueueOfflineRequest(endpoint, payload) {
+  const queue = getOfflineQueue();
+  queue.push({ endpoint, payload, queued_at: new Date().toISOString() });
+  saveOfflineQueue(queue);
+  alert(`Offline Mode: Request safely queued locally (${queue.length} pending). Click "Sync Now" when online.`);
+}
+
+async function syncOfflineQueue() {
+  const queue = getOfflineQueue();
+  if (!queue.length) {
+    alert("Offline queue is empty.");
+    return;
+  }
+  const remaining = [];
+  let lastData = null;
+  for (const item of queue) {
+    try {
+      const res = await fetch(item.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) {
+        lastData = await res.json();
+      } else {
+        remaining.push(item);
+      }
+    } catch {
+      remaining.push(item);
+    }
+  }
+  saveOfflineQueue(remaining);
+  if (lastData) {
+    renderCase(lastData);
+  }
+  alert(`Synced ${queue.length - remaining.length} request(s) and cleared synced local storage.`);
+}
+
+document.getElementById("sync-queue-btn").addEventListener("click", () => {
+  offlineToggle.checked = false;
+  syncOfflineQueue();
+});
 
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -26,14 +89,61 @@ document.querySelectorAll(".chip").forEach((chip) => {
   });
 });
 
+document.querySelectorAll(".grv-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    document.getElementById("g-state").value = chip.dataset.state;
+    document.getElementById("g-district").value = chip.dataset.district;
+    document.getElementById("g-text").value = chip.dataset.text;
+    langSelect.value = chip.dataset.lang;
+  });
+});
+
 document.querySelectorAll(".sms-chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     document.getElementById("sms-input").value = chip.dataset.msg;
   });
 });
 
+document.getElementById("ocr-file").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  const statusEl = document.getElementById("ocr-status");
+  if (!file) return;
+  const img = new Image();
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 800 / img.width);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const compressedBytes = Math.round(canvas.toDataURL("image/jpeg", 0.6).length * 0.75 / 1024);
+      const origKb = Math.max(1, Math.round(file.size / 1024));
+      statusEl.innerHTML = `<strong>Compressed &amp; Ready</strong><span>${origKb} KB -> ~${compressedBytes} KB. Minor spelling typos tolerated via pop-up check.</span>`;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function speakPlainMessage() {
+  if (!("speechSynthesis" in window) || !lastPlainMessage) {
+    alert("Voice synthesis is unavailable in this browser.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(lastPlainMessage);
+  const langMap = { en: "en-IN", hi: "hi-IN", or: "or-IN", bn: "bn-IN" };
+  utterance.lang = langMap[langSelect.value] || "en-IN";
+  window.speechSynthesis.speak(utterance);
+}
+
+document.getElementById("speak-btn").addEventListener("click", speakPlainMessage);
+
 function renderCase(data) {
   currentTrackingId = data.tracking_id;
+  lastPlainMessage = data.plain_message;
   resultArea.classList.remove("hidden");
   document.getElementById("res-tracking").textContent = data.tracking_id;
 
@@ -49,14 +159,20 @@ function renderCase(data) {
   const breakdown = document.getElementById("res-breakdown");
   breakdown.innerHTML = "";
   const summary = data.summary || {};
-  const fields = [
-    ["District", summary.district || "Odisha"],
-    ["Institution", summary.institution || "State Registry"],
-    ["Deadline", summary.deadline || "2026-12-31"],
-    ["Confidence", summary.confidence !== undefined ? `${Math.round(summary.confidence * 100)}%` : "-"],
-  ];
-  if (summary.recommended_scheme && summary.recommended_scheme !== "None") {
-    fields.push(["Alternate Scheme", summary.recommended_scheme]);
+  const fields = [];
+  if (summary.department_name) {
+    fields.push(["Department", summary.department_name]);
+    fields.push(["Category", summary.canonical_category || "-"]);
+    fields.push(["Helpline", summary.helpline || "181"]);
+    fields.push(["SLA", `${summary.sla_hours || 48} hours`]);
+  } else {
+    fields.push(["District", summary.district || "Odisha"]);
+    fields.push(["Institution", summary.institution || "State Registry"]);
+    fields.push(["Deadline", summary.deadline || "2026-12-31"]);
+    fields.push(["Confidence", summary.confidence !== undefined ? `${Math.round(summary.confidence * 100)}%` : "-"]);
+    if (summary.recommended_scheme && summary.recommended_scheme !== "None") {
+      fields.push(["Alternate Scheme", summary.recommended_scheme]);
+    }
   }
   fields.forEach(([label, val]) => {
     const div = document.createElement("div");
@@ -79,24 +195,33 @@ function renderCase(data) {
   });
 }
 
-async function submitCase(payload) {
-  const res = await fetch("/api/cases", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    alert(data.detail || "Request failed");
-    return;
+async function postJson(endpoint, payload) {
+  if (offlineToggle.checked || !navigator.onLine) {
+    enqueueOfflineRequest(endpoint, payload);
+    return null;
   }
-  renderCase(data);
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.detail || "Request failed");
+      return null;
+    }
+    return data;
+  } catch {
+    enqueueOfflineRequest(endpoint, payload);
+    return null;
+  }
 }
 
 document.getElementById("citizen-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   lastIdempotencyKey = `web-${Date.now()}`;
-  await submitCase({
+  const data = await postJson("/api/cases", {
     applicant_id: document.getElementById("c-id").value,
     applicant_name: document.getElementById("c-name").value,
     scheme_id: document.getElementById("c-scheme").value,
@@ -106,13 +231,14 @@ document.getElementById("citizen-form").addEventListener("submit", async (e) => 
     idempotency_key: lastIdempotencyKey,
     simulate_failure: document.getElementById("c-failure").value,
   });
+  if (data) renderCase(data);
 });
 
 document.getElementById("c-idempotency-btn").addEventListener("click", async () => {
   if (!lastIdempotencyKey) {
     lastIdempotencyKey = `drop-${Date.now()}`;
   }
-  await submitCase({
+  const data = await postJson("/api/cases", {
     applicant_id: document.getElementById("c-id").value,
     applicant_name: document.getElementById("c-name").value,
     scheme_id: document.getElementById("c-scheme").value,
@@ -122,11 +248,27 @@ document.getElementById("c-idempotency-btn").addEventListener("click", async () 
     idempotency_key: lastIdempotencyKey,
     simulate_failure: document.getElementById("c-failure").value,
   });
+  if (data) renderCase(data);
+});
+
+document.getElementById("grievance-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = await postJson("/api/grievances", {
+    citizen_name: document.getElementById("g-name").value,
+    state: document.getElementById("g-state").value,
+    district: document.getElementById("g-district").value,
+    language: langSelect.value,
+    complaint_text: document.getElementById("g-text").value,
+    channel: "web",
+    consent_granted: document.getElementById("g-consent").checked,
+    idempotency_key: `grv-${Date.now()}`,
+  });
+  if (data) renderCase(data);
 });
 
 document.getElementById("assisted-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  await submitCase({
+  const data = await postJson("/api/cases", {
     applicant_id: document.getElementById("a-id").value,
     applicant_name: document.getElementById("a-name").value,
     scheme_id: document.getElementById("a-scheme").value,
@@ -136,6 +278,7 @@ document.getElementById("assisted-form").addEventListener("submit", async (e) =>
     consent_granted: document.getElementById("a-consent").checked,
     idempotency_key: `csc-${Date.now()}`,
   });
+  if (data) renderCase(data);
 });
 
 document.getElementById("sms-form").addEventListener("submit", async (e) => {
@@ -157,32 +300,19 @@ document.getElementById("sms-form").addEventListener("submit", async (e) => {
 
 document.getElementById("res-retry-btn").addEventListener("click", async () => {
   if (!currentTrackingId) return;
-  const res = await fetch(`/api/cases/${currentTrackingId}/retry`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ simulate_failure: "normal" }),
+  const data = await postJson(`/api/cases/${currentTrackingId}/retry`, {
+    simulate_failure: "normal",
   });
-  const data = await res.json();
-  if (!res.ok) {
-    alert(data.detail || "Retry failed");
-    return;
-  }
-  renderCase(data);
+  if (data) renderCase(data);
 });
 
 document.getElementById("res-withdraw-btn").addEventListener("click", async () => {
   if (!currentTrackingId) return;
-  const res = await fetch(`/api/cases/${currentTrackingId}/consent/withdraw`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ actor: "citizen", reason: "Withdrawn from citizen portal" }),
+  const data = await postJson(`/api/cases/${currentTrackingId}/consent/withdraw`, {
+    actor: "citizen",
+    reason: "Withdrawn from Jan Sahayak portal",
   });
-  const data = await res.json();
-  if (!res.ok) {
-    alert(data.detail || "Withdraw failed");
-    return;
-  }
-  renderCase(data);
+  if (data) renderCase(data);
 });
 
 async function loadReviewQueue() {
