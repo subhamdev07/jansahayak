@@ -10,7 +10,7 @@
   <header class="topbar">
     <div>
       <h1>Jan Sahayak</h1>
-      <p class="subtitle">Team SOLENOID · Vernacular Governance &amp; Grievance Assistant</p>
+      <p class="subtitle">Team SOLENOID · Verification, Public Complaint Routing &amp; Timely Alerts</p>
     </div>
     <div class="header-controls">
       <div class="lang-box">
@@ -25,171 +25,182 @@
       <div class="offline-box">
         <label class="inline-check">
           <input type="checkbox" id="offline-toggle" />
-          <span>Offline Mode (<span id="offline-count">0</span> queued)</span>
+          <span>Offline (<span id="offline-count">0</span>)</span>
         </label>
-        <button type="button" id="sync-queue-btn" class="btn small">Sync Now</button>
+        <button type="button" id="sync-queue-btn" class="btn small">Sync</button>
       </div>
     </div>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="citizen">Verify &amp; Scan</button>
-    <button class="tab" data-tab="grievance">Grievance Desk</button>
+    <button class="tab active" data-tab="verify">1. Verify Scholarships</button>
+    <button class="tab" data-tab="complaints">2. Public Complaints</button>
+    <button class="tab" data-tab="alerts">3. Timely Alerts</button>
     <button class="tab" data-tab="sms">SMS / USSD</button>
     <button class="tab" data-tab="assisted">CSC Assisted</button>
     <button class="tab" data-tab="officer">Officer Review</button>
   </nav>
 
   <main class="container">
-    <section id="tab-citizen" class="panel active">
-      <h2>Scholarship &amp; Certificate Check (API-First, No Upload Required)</h2>
+    <section id="tab-verify" class="panel active">
+      <h2>Feature 1: Certificate &amp; Scholarship Verification (No Uploads)</h2>
       <div class="presets">
-        <span>Real-Life Odisha Scenarios:</span>
-        <button type="button" class="chip" data-id="STU-1001" data-name="Ramesh Kumar Mohanty" data-story="Cuttack (Ravenshaw College) — First-gen OBC student on 2G network; verifies via APIs instead of 3 cyber-café upload trips.">STU-1001 · Ramesh (Cuttack)</button>
-        <button type="button" class="chip" data-id="STU-1002" data-name="Sita Devi Panda" data-story="Khordha (BJB College) — Aadhaar says 'Sita Devi Panda', caste cert says 'Sita D. Panda'. Jan Sahayak avoids auto-rejection.">STU-1002 · Sita (Khordha)</button>
-        <button type="button" class="chip" data-id="STU-1003" data-name="Bikash Nayak" data-story="Puri (SCS College) — Family income ₹3.4L exceeds Post-Matric ₹2.5L cap; recommends Merit-cum-Means (₹4.5L cap).">STU-1003 · Bikash (Puri)</button>
-        <button type="button" class="chip" data-id="STU-1004" data-name="Ananya Behera" data-story="Ganjam (Khallikote) — Domicile certificate expired; receives early renewal alert before deadline.">STU-1004 · Ananya (Ganjam)</button>
-        <button type="button" class="chip" data-id="STU-1005" data-name="Harihar Majhi" data-story="Kalahandi (Bhawanipatna) — ST student on basic keypad phone; verifies via SMS without internet.">STU-1005 · Harihar (Kalahandi)</button>
+        <span>Synthetic Students:</span>
+        <button type="button" class="chip" data-id="STU-1001" data-name="Ramesh Kumar Mohanty">STU-1001 · Ramesh (Eligible)</button>
+        <button type="button" class="chip" data-id="STU-1002" data-name="Sita Devi Panda">STU-1002 · Sita (Mismatch)</button>
+        <button type="button" class="chip" data-id="STU-1003" data-name="Bikash Nayak">STU-1003 · Bikash (Income Rule)</button>
+        <button type="button" class="chip" data-id="STU-1004" data-name="Ananya Behera">STU-1004 · Ananya (Missing Cert)</button>
+        <button type="button" class="chip" data-id="STU-1005" data-name="Harihar Majhi">STU-1005 · Harihar (ST)</button>
       </div>
-      <p id="scenario-story" class="story-banner">Cuttack (Ravenshaw College) — First-gen OBC student on 2G network; verifies via APIs instead of 3 cyber-café upload trips.</p>
 
-      <form id="citizen-form" class="card">
+      <form id="verify-form" class="card">
         <div class="grid">
           <label>
-            Student / Applicant ID
-            <input type="text" id="c-id" value="STU-1001" required />
+            Student ID (Masked in responses)
+            <input type="text" id="v-id" value="STU-1001" required />
           </label>
           <label>
-            Full Name
-            <input type="text" id="c-name" value="Ramesh Kumar Mohanty" required />
+            Applicant Full Name
+            <input type="text" id="v-name" value="Ramesh Kumar Mohanty" required />
           </label>
           <label>
-            Scheme
-            <select id="c-scheme">
-              <option value="ODISHA_POST_MATRIC">Odisha Post-Matric Scholarship</option>
-              <option value="ODISHA_MERIT_MEANS">Odisha Merit-cum-Means Scholarship</option>
-            </select>
-          </label>
-          <label>
-            Demo Failure Simulator
-            <select id="c-failure">
-              <option value="normal">Normal (Registry Rule)</option>
+            Failure / Outcome Drill
+            <select id="v-sim">
+              <option value="auto">Auto (Registry + Rule Engine)</option>
               <option value="timeout">API Timeout (VERIFICATION_PENDING)</option>
+              <option value="mismatch">Field Mismatch (HUMAN_REVIEW)</option>
               <option value="low_confidence">Low Confidence (HUMAN_REVIEW)</option>
-              <option value="mismatch">Name Mismatch (HUMAN_REVIEW)</option>
             </select>
           </label>
         </div>
-
         <label class="consent-box">
-          <input type="checkbox" id="c-consent" checked />
-          <span>
-            <strong>Compulsory Privacy &amp; Consent:</strong> I allow Jan Sahayak to verify my Academic,
-            Income, and Caste/Domicile records via Odisha registry APIs. I can withdraw consent anytime.
-          </span>
+          <input type="checkbox" id="v-consent" checked />
+          <span><strong>Compulsory Consent:</strong> Allow Jan Sahayak to verify my registry record and evaluate scholarship eligibility. I can withdraw anytime.</span>
         </label>
-
         <div class="actions">
           <button type="submit" class="btn primary">Verify via Registry APIs</button>
-          <button type="button" id="c-idempotency-btn" class="btn">Simulate Network Drop &amp; Retry</button>
+          <button type="button" id="v-idempotency-btn" class="btn">Simulate Network Drop &amp; Retry</button>
         </div>
       </form>
-
-      <div class="card">
-        <h3>Forgiving OCR Fallback (Only When Registry Record Is Missing)</h3>
-        <p class="muted-note">Auto-compresses photo on device (HTML5 Canvas) and tolerates minor spelling typos before submission.</p>
-        <div class="grid">
-          <label>
-            Select Document Image (Optional)
-            <input type="file" id="ocr-file" accept="image/*" />
-          </label>
-          <div id="ocr-status" class="breakdown-item">
-            <strong>Compression &amp; Typo Check</strong>
-            <span>No image selected. API verification is preferred.</span>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <section id="tab-grievance" class="panel">
-      <h2>Vernacular Grievance Desk (2-Stage Regional Department Routing)</h2>
+    <section id="tab-complaints" class="panel">
+      <h2>Feature 2: Public Complaint Routing (All Citizens)</h2>
       <div class="presets">
-        <span>Sample Regional Complaints:</span>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="751001" data-area="auto" data-lang="hi" data-text="हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा">Water · Bhubaneswar Urban 751001 (WATCO)</button>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="752055" data-area="auto" data-lang="hi" data-text="हमारे गाँव में पीने के पानी का हैंडपंप खराब है">Water · Khordha Rural 752055 (RWSS)</button>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Ganjam" data-pin="" data-area="auto" data-lang="or" data-text="ଆମ ଗାଁରେ ବିଜୁଳି ତାର ଛିଣ୍ଡି ଯାଇଛି">Electricity · Ganjam (Odia)</button>
-        <button type="button" class="grv-chip" data-state="West Bengal" data-district="Kolkata" data-pin="700001" data-area="urban" data-lang="bn" data-text="রেশন কার্ডে চাল পাচ্ছি না">Ration · Kolkata (Bengali)</button>
-        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="" data-area="auto" data-lang="hi" data-text="पानी की समस्या है">Water · No PIN (Clarify Zone)</button>
+        <span>Sample Public Issues:</span>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="751001" data-area="urban" data-lang="hi" data-text="हमारे वार्ड में पानी का पाइप टूटा है">Water · Khordha Urban (WATCO)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="752055" data-area="rural" data-lang="hi" data-text="गाँव में हैंडपंप खराब है">Water · Khordha Rural (RWSS)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="" data-area="auto" data-lang="or" data-text="ଆମ ଗାଁରେ ବିଜୁଳି ତାର ଛିଣ୍ଡି ଯାଇଛି">Electricity · Khordha (TPCODL)</button>
+        <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="" data-area="auto" data-lang="hi" data-text="पानी की समस्या है">Water · No PIN (Clarify)</button>
       </div>
 
-      <form id="grievance-form" class="card">
+      <form id="complaint-form" class="card">
         <div class="grid">
           <label>
             Citizen Name
-            <input type="text" id="g-name" value="Subham Moharana" required />
+            <input type="text" id="c-name" value="Subham Moharana" required />
           </label>
           <label>
             State
-            <select id="g-state">
-              <option value="Odisha">Odisha</option>
-              <option value="West Bengal">West Bengal</option>
-            </select>
+            <input type="text" id="c-state" value="Odisha" required />
           </label>
           <label>
             District
-            <select id="g-district">
+            <select id="c-district">
               <option value="Khordha">Khordha</option>
               <option value="Cuttack">Cuttack</option>
-              <option value="Ganjam">Ganjam</option>
-              <option value="Kalahandi">Kalahandi</option>
               <option value="Puri">Puri</option>
-              <option value="Kolkata">Kolkata</option>
             </select>
           </label>
           <label>
             PIN Code (Optional)
-            <input type="text" id="g-pin" value="751001" placeholder="e.g. 751001 or 752055" />
+            <input type="text" id="c-pin" value="751001" />
           </label>
           <label>
-            Area / Source Type
-            <select id="g-area">
+            Area Type
+            <select id="c-area">
               <option value="auto">Auto (Detect by PIN)</option>
-              <option value="urban">Urban (Piped Tap / Municipal)</option>
-              <option value="rural">Rural (Handpump / Panchayat)</option>
+              <option value="urban">Urban (Tap / Municipal)</option>
+              <option value="rural">Rural (Handpump / Block)</option>
             </select>
           </label>
         </div>
-
         <label style="margin-top:12px;">
-          Complaint (Hindi, Odia, Bengali, or English)
-          <textarea id="g-text" rows="3" required>हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा</textarea>
+          Complaint (Odia, Hindi, Bengali, or English)
+          <textarea id="c-text" rows="3" required>हमारे वार्ड में पानी का पाइप टूटा है</textarea>
         </label>
-
         <label class="consent-box">
-          <input type="checkbox" id="g-consent" checked />
-          <span><strong>Compulsory Consent:</strong> I consent to route this complaint to the resolved local department.</span>
+          <input type="checkbox" id="c-consent" checked />
+          <span><strong>Compulsory Consent:</strong> Route this complaint to the local department with live tracking.</span>
         </label>
-
         <div class="actions">
-          <button type="submit" class="btn primary">Classify &amp; Route Complaint</button>
+          <button type="submit" class="btn primary">Route Public Complaint</button>
         </div>
       </form>
+    </section>
+
+    <section id="tab-alerts" class="panel">
+      <h2>Feature 3: Timely Alerts (Students &amp; Public Watchlist)</h2>
+      <form id="watchlist-form" class="card">
+        <div class="grid">
+          <label>
+            Subscriber ID (Student or Citizen)
+            <input type="text" id="w-sub" value="STU-1001" required />
+          </label>
+          <label>
+            Subscriber Type
+            <select id="w-subtype">
+              <option value="student">Student</option>
+              <option value="public">Public Citizen</option>
+            </select>
+          </label>
+          <label>
+            Watch Target Type
+            <select id="w-target-type">
+              <option value="scholarship">Scholarship Deadline</option>
+              <option value="case">Tracking ID Status (VER/CMP)</option>
+            </select>
+          </label>
+          <label>
+            Target ID
+            <input type="text" id="w-target-id" value="ODISHA_POST_MATRIC" required />
+          </label>
+          <label>
+            Alert Channel
+            <select id="w-channel">
+              <option value="sms">SMS</option>
+              <option value="voice">Voice</option>
+            </select>
+          </label>
+        </div>
+        <label class="consent-box">
+          <input type="checkbox" id="w-consent" checked />
+          <span><strong>Consent:</strong> Send me 30/15/7-day deadline and live status alerts (with one-tap opt-out).</span>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn primary">Save to Watchlist</button>
+          <button type="button" id="run-alerts-btn" class="btn">Run Morning Alert Job</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <h3>Watchlists &amp; Sent Alerts</h3>
+        <div id="alerts-board" class="queue-list"></div>
+      </div>
     </section>
 
     <section id="tab-sms" class="panel">
       <h2>Basic-Phone SMS / USSD Gateway</h2>
       <div class="card">
         <div class="presets">
-          <span>Quick SMS:</span>
           <button type="button" class="sms-chip" data-msg="HELP">HELP</button>
-          <button type="button" class="sms-chip" data-msg="CHECK STU-1005 Harihar Majhi CONSENT">CHECK STU-1005 (Kalahandi)</button>
-          <button type="button" class="sms-chip" data-msg="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT">CHECK STU-1001 (Cuttack)</button>
-          <button type="button" class="sms-chip" data-msg="CHECK STU-1002 Sita Devi Panda CONSENT">CHECK STU-1002 (Khordha)</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT">CHECK STU-1001</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1005 Harihar Majhi CONSENT">CHECK STU-1005</button>
         </div>
         <form id="sms-form">
           <label>
-            SMS Text Command
-            <input type="text" id="sms-input" value="CHECK STU-1005 Harihar Majhi CONSENT" required />
+            SMS Command
+            <input type="text" id="sms-input" value="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT" required />
           </label>
           <div class="actions">
             <button type="submit" class="btn primary">Send SMS</button>
@@ -205,27 +216,20 @@
         <div class="grid">
           <label>
             Operator ID (Required)
-            <input type="text" id="a-operator" value="CSC-CUTTACK-07" required />
+            <input type="text" id="a-operator" value="CSC-KHD-04" required />
           </label>
           <label>
-            Student / Applicant ID
+            Student ID
             <input type="text" id="a-id" value="STU-1002" required />
           </label>
           <label>
-            Citizen Full Name
+            Applicant Name
             <input type="text" id="a-name" value="Sita Devi Panda" required />
-          </label>
-          <label>
-            Scheme
-            <select id="a-scheme">
-              <option value="ODISHA_POST_MATRIC">Odisha Post-Matric Scholarship</option>
-              <option value="ODISHA_MERIT_MEANS">Odisha Merit-cum-Means Scholarship</option>
-            </select>
           </label>
         </div>
         <label class="consent-box">
           <input type="checkbox" id="a-consent" checked />
-          <span>Citizen is present and gave explicit verbal/OTP consent for this assisted lookup.</span>
+          <span>Citizen gave explicit verbal/OTP consent in person.</span>
         </label>
         <div class="actions">
           <button type="submit" class="btn primary">Submit Assisted Check</button>
@@ -234,7 +238,7 @@
     </section>
 
     <section id="tab-officer" class="panel">
-      <h2>Officer Human-in-the-Loop Queue</h2>
+      <h2>Shared Human Review Queue</h2>
       <div class="actions">
         <button type="button" id="refresh-queue-btn" class="btn">Refresh Queue</button>
       </div>
@@ -246,6 +250,7 @@
         <div>
           <span class="label">Tracking ID:</span>
           <strong id="res-tracking"></strong>
+          <span id="res-type" class="badge"></span>
           <span id="res-replay" class="badge replay hidden">Idempotent Replay</span>
         </div>
         <div class="actions" style="margin-top:0;">
@@ -254,8 +259,9 @@
         </div>
       </div>
       <p id="res-message" class="plain-msg"></p>
-      <div id="res-breakdown" class="breakdown-grid"></div>
+      <div id="res-extra"></div>
       <div class="actions">
+        <button type="button" id="res-watch-btn" class="btn">Watch Case in Timely Alerts</button>
         <button type="button" id="res-retry-btn" class="btn">Retry Pending Verification</button>
         <button type="button" id="res-withdraw-btn" class="btn danger">Withdraw Consent</button>
       </div>

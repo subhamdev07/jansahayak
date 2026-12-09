@@ -1,6 +1,6 @@
 {
   "name": "jan-sahayak-mobile",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Capacitor Android wrapper for Jan Sahayak (Team SOLENOID)",
   "scripts": {
     "cap:add": "npx cap add android",

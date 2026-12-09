@@ -1,69 +1,55 @@
-const OFFLINE_KEY = "jan_sahayak_offline_queue";
+const OFFLINE_KEY = "jan_sahayak_offline_v2";
 const langSelect = document.getElementById("global-lang");
 const offlineToggle = document.getElementById("offline-toggle");
 const offlineCountEl = document.getElementById("offline-count");
 const resultArea = document.getElementById("result-area");
 
-let currentTrackingId = null;
+let currentCase = null;
 let lastIdempotencyKey = null;
-let lastPlainMessage = "";
 
-function getOfflineQueue() {
-  try {
-    return JSON.parse(localStorage.getItem(OFFLINE_KEY) || "[]");
-  } catch {
-    return [];
-  }
+function getQueue() {
+  try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || "[]"); } catch { return []; }
 }
 
-function saveOfflineQueue(items) {
+function setQueue(items) {
   localStorage.setItem(OFFLINE_KEY, JSON.stringify(items));
   offlineCountEl.textContent = String(items.length);
 }
 
-saveOfflineQueue(getOfflineQueue());
+setQueue(getQueue());
 
-function enqueueOfflineRequest(endpoint, payload) {
-  const queue = getOfflineQueue();
-  queue.push({ endpoint, payload, queued_at: new Date().toISOString() });
-  saveOfflineQueue(queue);
-  alert(`Offline Mode: Request safely queued locally (${queue.length} pending). Click "Sync Now" when online.`);
+async function postJson(endpoint, payload) {
+  if (offlineToggle.checked || !navigator.onLine) {
+    const q = getQueue();
+    q.push({ endpoint, payload });
+    setQueue(q);
+    alert(`Queued offline (${q.length} pending). Click Sync when online.`);
+    return null;
+  }
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.detail || "Request failed");
+    return null;
+  }
+  return data;
 }
 
-async function syncOfflineQueue() {
-  const queue = getOfflineQueue();
-  if (!queue.length) {
-    alert("Offline queue is empty.");
-    return;
-  }
-  const remaining = [];
-  let lastData = null;
-  for (const item of queue) {
-    try {
-      const res = await fetch(item.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(item.payload),
-      });
-      if (res.ok) {
-        lastData = await res.json();
-      } else {
-        remaining.push(item);
-      }
-    } catch {
-      remaining.push(item);
-    }
-  }
-  saveOfflineQueue(remaining);
-  if (lastData) {
-    renderCase(lastData);
-  }
-  alert(`Synced ${queue.length - remaining.length} request(s) and cleared synced local storage.`);
-}
-
-document.getElementById("sync-queue-btn").addEventListener("click", () => {
+document.getElementById("sync-queue-btn").addEventListener("click", async () => {
   offlineToggle.checked = false;
-  syncOfflineQueue();
+  const q = getQueue();
+  if (!q.length) return alert("Offline queue is empty.");
+  let last = null;
+  for (const item of q) {
+    const data = await postJson(item.endpoint, item.payload);
+    if (data) last = data;
+  }
+  setQueue([]);
+  if (last) renderCase(last);
 });
 
 document.querySelectorAll(".tab").forEach((btn) => {
@@ -72,210 +58,212 @@ document.querySelectorAll(".tab").forEach((btn) => {
     document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-    if (btn.dataset.tab === "officer") {
-      loadReviewQueue();
-    }
+    if (btn.dataset.tab === "officer") loadReviewQueue();
+    if (btn.dataset.tab === "alerts") loadAlertsBoard();
   });
 });
 
-document.querySelectorAll(".chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    document.getElementById("c-id").value = chip.dataset.id;
-    document.getElementById("c-name").value = chip.dataset.name;
-    const storyEl = document.getElementById("scenario-story");
-    if (storyEl && chip.dataset.story) {
-      storyEl.textContent = chip.dataset.story;
-    }
+document.querySelectorAll(".chip").forEach((c) => {
+  c.addEventListener("click", () => {
+    document.getElementById("v-id").value = c.dataset.id;
+    document.getElementById("v-name").value = c.dataset.name;
   });
 });
 
-document.querySelectorAll(".grv-chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    document.getElementById("g-state").value = chip.dataset.state;
-    document.getElementById("g-district").value = chip.dataset.district;
-    document.getElementById("g-pin").value = chip.dataset.pin || "";
-    document.getElementById("g-area").value = chip.dataset.area || "auto";
-    document.getElementById("g-text").value = chip.dataset.text;
-    langSelect.value = chip.dataset.lang;
+document.querySelectorAll(".grv-chip").forEach((c) => {
+  c.addEventListener("click", () => {
+    document.getElementById("c-state").value = c.dataset.state;
+    document.getElementById("c-district").value = c.dataset.district;
+    document.getElementById("c-pin").value = c.dataset.pin;
+    document.getElementById("c-area").value = c.dataset.area;
+    document.getElementById("c-text").value = c.dataset.text;
+    langSelect.value = c.dataset.lang;
   });
 });
 
-document.querySelectorAll(".sms-chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    document.getElementById("sms-input").value = chip.dataset.msg;
+document.querySelectorAll(".sms-chip").forEach((c) => {
+  c.addEventListener("click", () => {
+    document.getElementById("sms-input").value = c.dataset.msg;
   });
 });
 
-document.getElementById("ocr-file").addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  const statusEl = document.getElementById("ocr-status");
-  if (!file) return;
-  const img = new Image();
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 800 / img.width);
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const compressedBytes = Math.round(canvas.toDataURL("image/jpeg", 0.6).length * 0.75 / 1024);
-      const origKb = Math.max(1, Math.round(file.size / 1024));
-      statusEl.innerHTML = `<strong>Compressed &amp; Ready</strong><span>${origKb} KB -> ~${compressedBytes} KB. Minor spelling typos tolerated via pop-up check.</span>`;
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-});
-
-function speakPlainMessage() {
-  if (!("speechSynthesis" in window) || !lastPlainMessage) {
-    alert("Voice synthesis is unavailable in this browser.");
-    return;
-  }
+document.getElementById("speak-btn").addEventListener("click", () => {
+  if (!("speechSynthesis" in window) || !currentCase) return;
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(lastPlainMessage);
-  const langMap = { en: "en-IN", hi: "hi-IN", or: "or-IN", bn: "bn-IN" };
-  utterance.lang = langMap[langSelect.value] || "en-IN";
-  window.speechSynthesis.speak(utterance);
-}
-
-document.getElementById("speak-btn").addEventListener("click", speakPlainMessage);
+  const u = new SpeechSynthesisUtterance(currentCase.plain_message);
+  u.lang = { en: "en-IN", hi: "hi-IN", or: "or-IN", bn: "bn-IN" }[langSelect.value] || "en-IN";
+  window.speechSynthesis.speak(u);
+});
 
 function renderCase(data) {
-  currentTrackingId = data.tracking_id;
-  lastPlainMessage = data.plain_message;
+  currentCase = data;
   resultArea.classList.remove("hidden");
   document.getElementById("res-tracking").textContent = data.tracking_id;
+  document.getElementById("res-type").textContent = data.case_type.toUpperCase();
 
   const stateBadge = document.getElementById("res-state");
   stateBadge.textContent = data.state;
   stateBadge.className = `badge ${data.state}`;
-
-  const replayBadge = document.getElementById("res-replay");
-  replayBadge.classList.toggle("hidden", !data.idempotency_replay);
-
+  document.getElementById("res-replay").classList.toggle("hidden", !data.idempotency_replay);
   document.getElementById("res-message").textContent = data.plain_message;
 
-  const breakdown = document.getElementById("res-breakdown");
-  breakdown.innerHTML = "";
-  const summary = data.summary || {};
-  const fields = [];
-  if (summary.department_name) {
-    fields.push(["Department", summary.department_name]);
-    fields.push(["Category", summary.canonical_category || "-"]);
-    fields.push(["Helpline", summary.helpline || "181"]);
-    fields.push(["SLA", `${summary.sla_hours || 48} hours`]);
-  } else {
-    fields.push(["District", summary.district || "Odisha"]);
-    fields.push(["Institution", summary.institution || "State Registry"]);
-    fields.push(["Deadline", summary.deadline || "2026-12-31"]);
-    fields.push(["Confidence", summary.confidence !== undefined ? `${Math.round(summary.confidence * 100)}%` : "-"]);
-    if (summary.recommended_scheme && summary.recommended_scheme !== "None") {
-      fields.push(["Alternate Scheme", summary.recommended_scheme]);
-    }
+  const extra = document.getElementById("res-extra");
+  extra.innerHTML = "";
+  const evals = (data.details && data.details.evaluations) || [];
+  if (evals.length) {
+    const tbl = document.createElement("table");
+    tbl.className = "audit-table";
+    tbl.innerHTML = "<thead><tr><th>Scholarship</th><th>Status</th><th>Deadline</th><th>Reason</th><th>Alert</th></tr></thead><tbody></tbody>";
+    const tb = tbl.querySelector("tbody");
+    evals.forEach((ev) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${ev.name}</td>
+        <td><span class="badge ${ev.status}">${ev.status}</span></td>
+        <td>${ev.deadline}</td>
+        <td>${ev.reason}</td>
+        <td><button type="button" class="btn small">Watch</button></td>
+      `;
+      tr.querySelector("button").addEventListener("click", async () => {
+        await postJson("/api/watchlists", {
+          subscriber_id: data.subject_id,
+          subscriber_type: "student",
+          target_type: "scholarship",
+          target_id: ev.scholarship_id,
+          channel: "sms",
+          language: langSelect.value,
+          consent_granted: true,
+        });
+        alert(`Added ${ev.name} to Timely Alerts.`);
+      });
+      tb.appendChild(tr);
+    });
+    extra.appendChild(tbl);
+  } else if (data.details && data.details.department_name) {
+    extra.innerHTML = `<p><strong>Department:</strong> ${data.details.department_name} · <strong>Helpline:</strong> ${data.details.helpline} · <strong>SLA:</strong> ${data.details.sla_hours}h</p>`;
   }
-  fields.forEach(([label, val]) => {
-    const div = document.createElement("div");
-    div.className = "breakdown-item";
-    div.innerHTML = `<strong>${label}</strong><span>${val}</span>`;
-    breakdown.appendChild(div);
-  });
 
   const tbody = document.getElementById("res-audit");
   tbody.innerHTML = "";
   data.audit_logs.forEach((entry) => {
     const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${entry.timestamp.slice(0, 19).replace("T", " ")}</td>
-      <td>${entry.actor}</td>
-      <td>${entry.from_state || "-"} -> ${entry.to_state}</td>
-      <td>${entry.reason}</td>
-    `;
+    tr.innerHTML = `<td>${entry.timestamp.slice(0, 19).replace("T", " ")}</td><td>${entry.actor}</td><td>${entry.from_state || "-"} -> ${entry.to_state}</td><td>${entry.reason}</td>`;
     tbody.appendChild(tr);
   });
 }
 
-async function postJson(endpoint, payload) {
-  if (offlineToggle.checked || !navigator.onLine) {
-    enqueueOfflineRequest(endpoint, payload);
-    return null;
-  }
-  try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.detail || "Request failed");
-      return null;
+document.getElementById("verify-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  lastIdempotencyKey = `ver-${Date.now()}`;
+  const data = await postJson("/api/verifications", {
+    student_id: document.getElementById("v-id").value,
+    applicant_name: document.getElementById("v-name").value,
+    language: langSelect.value,
+    channel: "web",
+    consent_granted: document.getElementById("v-consent").checked,
+    idempotency_key: lastIdempotencyKey,
+    simulate_outcome: document.getElementById("v-sim").value,
+  });
+  if (data) renderCase(data);
+});
+
+document.getElementById("v-idempotency-btn").addEventListener("click", async () => {
+  if (!lastIdempotencyKey) lastIdempotencyKey = `ver-drop-${Date.now()}`;
+  const data = await postJson("/api/verifications", {
+    student_id: document.getElementById("v-id").value,
+    applicant_name: document.getElementById("v-name").value,
+    language: langSelect.value,
+    channel: "web",
+    consent_granted: document.getElementById("v-consent").checked,
+    idempotency_key: lastIdempotencyKey,
+    simulate_outcome: document.getElementById("v-sim").value,
+  });
+  if (data) renderCase(data);
+});
+
+document.getElementById("complaint-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = await postJson("/api/complaints", {
+    citizen_name: document.getElementById("c-name").value,
+    state: document.getElementById("c-state").value,
+    district: document.getElementById("c-district").value,
+    pin_code: document.getElementById("c-pin").value || null,
+    area_type: document.getElementById("c-area").value,
+    language: langSelect.value,
+    channel: "web",
+    complaint_text: document.getElementById("c-text").value,
+    consent_granted: document.getElementById("c-consent").checked,
+    idempotency_key: `cmp-${Date.now()}`,
+  });
+  if (data) renderCase(data);
+});
+
+document.getElementById("watchlist-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = await postJson("/api/watchlists", {
+    subscriber_id: document.getElementById("w-sub").value,
+    subscriber_type: document.getElementById("w-subtype").value,
+    target_type: document.getElementById("w-target-type").value,
+    target_id: document.getElementById("w-target-id").value,
+    channel: document.getElementById("w-channel").value,
+    language: langSelect.value,
+    consent_granted: document.getElementById("w-consent").checked,
+  });
+  if (data) loadAlertsBoard();
+});
+
+document.getElementById("run-alerts-btn").addEventListener("click", async () => {
+  const res = await fetch("/api/alerts/run", { method: "POST" });
+  const data = await res.json();
+  alert(`Morning Alert Job: ${data.sent_count} sent, ${data.skipped_count} skipped (frequency cap / opt-out).`);
+  loadAlertsBoard();
+});
+
+async function loadAlertsBoard() {
+  const res = await fetch("/api/alerts");
+  const data = await res.json();
+  const board = document.getElementById("alerts-board");
+  board.innerHTML = "";
+  data.watchlists.forEach((w) => {
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = `
+      <strong>${w.subscriber_id} (${w.subscriber_type})</strong> -> ${w.target_type}: ${w.target_id} [${w.channel}]
+      ${w.opted_out ? "<span class='badge REJECTED'>OPTED OUT</span>" : "<button class='btn small danger'>Opt Out</button>"}
+    `;
+    const btn = div.querySelector("button");
+    if (btn) {
+      btn.addEventListener("click", async () => {
+        await fetch(`/api/watchlists/${w.watchlist_id}/opt-out`, { method: "POST" });
+        loadAlertsBoard();
+      });
     }
-    return data;
-  } catch {
-    enqueueOfflineRequest(endpoint, payload);
-    return null;
-  }
+    board.appendChild(div);
+  });
+  data.alerts.forEach((a) => {
+    const div = document.createElement("div");
+    div.className = "plain-msg";
+    div.textContent = `[${a.sent_at.slice(0, 19)}] ${a.subscriber_id} — ${a.message}`;
+    board.appendChild(div);
+  });
 }
 
-document.getElementById("citizen-form").addEventListener("submit", async (e) => {
+document.getElementById("sms-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  lastIdempotencyKey = `web-${Date.now()}`;
-  const data = await postJson("/api/cases", {
-    applicant_id: document.getElementById("c-id").value,
-    applicant_name: document.getElementById("c-name").value,
-    scheme_id: document.getElementById("c-scheme").value,
+  const data = await postJson("/api/sms", {
+    message: document.getElementById("sms-input").value,
     language: langSelect.value,
-    channel: "web",
-    consent_granted: document.getElementById("c-consent").checked,
-    idempotency_key: lastIdempotencyKey,
-    simulate_failure: document.getElementById("c-failure").value,
   });
-  if (data) renderCase(data);
-});
-
-document.getElementById("c-idempotency-btn").addEventListener("click", async () => {
-  if (!lastIdempotencyKey) {
-    lastIdempotencyKey = `drop-${Date.now()}`;
-  }
-  const data = await postJson("/api/cases", {
-    applicant_id: document.getElementById("c-id").value,
-    applicant_name: document.getElementById("c-name").value,
-    scheme_id: document.getElementById("c-scheme").value,
-    language: langSelect.value,
-    channel: "web",
-    consent_granted: document.getElementById("c-consent").checked,
-    idempotency_key: lastIdempotencyKey,
-    simulate_failure: document.getElementById("c-failure").value,
-  });
-  if (data) renderCase(data);
-});
-
-document.getElementById("grievance-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const data = await postJson("/api/grievances", {
-    citizen_name: document.getElementById("g-name").value,
-    state: document.getElementById("g-state").value,
-    district: document.getElementById("g-district").value,
-    pin_code: document.getElementById("g-pin").value || null,
-    area_type: document.getElementById("g-area").value,
-    language: langSelect.value,
-    complaint_text: document.getElementById("g-text").value,
-    channel: "web",
-    consent_granted: document.getElementById("g-consent").checked,
-    idempotency_key: `grv-${Date.now()}`,
-  });
-  if (data) renderCase(data);
+  if (!data) return;
+  document.getElementById("sms-reply").textContent = data.reply;
+  if (data.case) renderCase(data.case);
 });
 
 document.getElementById("assisted-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const data = await postJson("/api/cases", {
-    applicant_id: document.getElementById("a-id").value,
+  const data = await postJson("/api/verifications", {
+    student_id: document.getElementById("a-id").value,
     applicant_name: document.getElementById("a-name").value,
-    scheme_id: document.getElementById("a-scheme").value,
     language: langSelect.value,
     channel: "assisted",
     operator_id: document.getElementById("a-operator").value,
@@ -285,36 +273,31 @@ document.getElementById("assisted-form").addEventListener("submit", async (e) =>
   if (data) renderCase(data);
 });
 
-document.getElementById("sms-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const res = await fetch("/api/sms", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      message: document.getElementById("sms-input").value,
-      language: langSelect.value,
-    }),
+document.getElementById("res-watch-btn").addEventListener("click", async () => {
+  if (!currentCase) return;
+  await postJson("/api/watchlists", {
+    subscriber_id: currentCase.subject_id,
+    subscriber_type: currentCase.case_type === "complaint" ? "public" : "student",
+    target_type: "case",
+    target_id: currentCase.tracking_id,
+    channel: "sms",
+    language: langSelect.value,
+    consent_granted: true,
   });
-  const data = await res.json();
-  document.getElementById("sms-reply").textContent = data.reply;
-  if (data.case) {
-    renderCase(data.case);
-  }
+  alert(`Subscribed ${currentCase.tracking_id} to Timely Alerts.`);
 });
 
 document.getElementById("res-retry-btn").addEventListener("click", async () => {
-  if (!currentTrackingId) return;
-  const data = await postJson(`/api/cases/${currentTrackingId}/retry`, {
-    simulate_failure: "normal",
-  });
+  if (!currentCase) return;
+  const data = await postJson(`/api/cases/${currentCase.tracking_id}/retry`, { simulate_outcome: "auto" });
   if (data) renderCase(data);
 });
 
 document.getElementById("res-withdraw-btn").addEventListener("click", async () => {
-  if (!currentTrackingId) return;
-  const data = await postJson(`/api/cases/${currentTrackingId}/consent/withdraw`, {
+  if (!currentCase) return;
+  const data = await postJson(`/api/cases/${currentCase.tracking_id}/consent/withdraw`, {
     actor: "citizen",
-    reason: "Withdrawn from Jan Sahayak portal",
+    reason: "Withdrawn by user",
   });
   if (data) renderCase(data);
 });
@@ -325,7 +308,7 @@ async function loadReviewQueue() {
   const container = document.getElementById("officer-queue");
   container.innerHTML = "";
   if (!data.review_queue.length) {
-    container.innerHTML = "<div class='card'>No cases currently awaiting human review.</div>";
+    container.innerHTML = "<div class='card'>No cases awaiting human review.</div>";
     return;
   }
   data.review_queue.forEach((item) => {
@@ -333,28 +316,29 @@ async function loadReviewQueue() {
     card.className = "card";
     card.innerHTML = `
       <div class="result-header">
-        <strong>${item.tracking_id} — ${item.applicant_name} (${item.applicant_id})</strong>
+        <strong>${item.tracking_id} (${item.case_type}) — ${item.applicant_name}</strong>
         <span class="badge HUMAN_REVIEW">${item.decision_reason}</span>
       </div>
       <p class="plain-msg">${item.plain_message}</p>
       <div class="actions">
         <button class="btn primary" data-act="approve">Approve</button>
-        <button class="btn danger" data-act="reject">Reject</button>
+        <button class="btn danger" data-act="reject">Reject (Reason Required)</button>
       </div>
     `;
     card.querySelectorAll("button").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const decision = btn.dataset.act;
-        const note = prompt(`Enter officer note for ${decision}:`, "Verified against district register");
-        if (!note) return;
-        const revRes = await fetch(`/api/cases/${item.tracking_id}/review`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ officer_id: "OFF-ODISHA-01", decision, note }),
+        const note = prompt(`Enter written reason for ${decision}:`, "Verified against district register");
+        if (!note || note.trim().length < 3) return alert("A written reason is required.");
+        const updated = await postJson(`/api/cases/${item.tracking_id}/review`, {
+          officer_id: "OFF-ODISHA-01",
+          decision,
+          note: note.trim(),
         });
-        const updated = await revRes.json();
-        renderCase(updated);
-        loadReviewQueue();
+        if (updated) {
+          renderCase(updated);
+          loadReviewQueue();
+        }
       });
     });
     container.appendChild(card);

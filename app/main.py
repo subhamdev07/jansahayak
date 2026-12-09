@@ -1,4 +1,4 @@
-"""FastAPI backend and state machine for HaqSetu."""
+"""FastAPI application for Jan Sahayak (Features 1, 2, 3 + Shared Layer)."""
 
 from __future__ import annotations
 
@@ -11,15 +11,16 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import db, grievance_router, registries, translator
+from app import alerts, complaints, db, translator, verification
 from app.models import (
-    CaseCreateRequest,
     CaseResponse,
+    ComplaintRequest,
     ConsentWithdrawRequest,
-    GrievanceRequest,
     OfficerReviewRequest,
-    RetryVerificationRequest,
-    SmsCommandRequest,
+    RetryRequest,
+    SmsRequest,
+    VerificationRequest,
+    WatchlistRequest,
 )
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -27,15 +28,14 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Initialize SQLite tables on startup."""
     db.init_db()
     yield
 
 
 app = FastAPI(
-    title="HaqSetu — AI for Bharat (Code Relay 5.0)",
-    description="Voice/SMS & Assisted Scholarship and Certificate Eligibility Desk",
-    version="1.0.0",
+    title="Jan Sahayak — Code Relay 5.0",
+    description="Certificate & Scholarship Verification, Public Complaint Routing, and Timely Alerts",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
@@ -43,32 +43,30 @@ if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-def _generate_tracking_id() -> str:
-    return f"HQ-{uuid.uuid4().hex[:6].upper()}"
+def _tracking_id(prefix: str) -> str:
+    return f"{prefix}-{uuid.uuid4().hex[:6].upper()}"
 
 
-def _build_case_response(case: dict[str, Any], *, idempotency_replay: bool = False) -> CaseResponse:
+def _to_response(case: dict[str, Any], *, idempotency_replay: bool = False) -> CaseResponse:
     logs = db.get_audit_logs(case["tracking_id"])
-    details = case.get("summary", {})
-    plain_message = translator.format_plain_message(
+    plain_message = translator.format_message(
         case["decision_reason"],
         language=case["language"],
-        details=details,
+        details=case.get("details", {}),
     )
     return CaseResponse(
         tracking_id=case["tracking_id"],
-        applicant_id=case["applicant_id"],
+        case_type=case["case_type"],
+        subject_id=case["subject_id"],
         applicant_name=case["applicant_name"],
-        scheme_id=case["scheme_id"],
         language=case["language"],
         channel=case["channel"],
         operator_id=case.get("operator_id"),
         state=case["state"],
         consent_status=case["consent_status"],
-        consent_scope=case["consent_scope"],
         decision_reason=case["decision_reason"],
         plain_message=plain_message,
-        summary=details,
+        details=case.get("details", {}),
         idempotency_replay=idempotency_replay,
         audit_logs=logs,
     )
@@ -76,186 +74,230 @@ def _build_case_response(case: dict[str, Any], *, idempotency_replay: bool = Fal
 
 @app.get("/")
 def serve_home():
-    """Serve the ultra-lightweight web UI."""
     index_path = STATIC_DIR / "index.html"
     if not index_path.exists():
-        return {"service": "HaqSetu API", "status": "ok"}
+        return {"service": "Jan Sahayak", "status": "ok"}
     return FileResponse(index_path)
 
 
-@app.get("/api/health")
-def health_check() -> dict[str, str]:
-    """Liveness probe."""
-    return {"status": "ok", "service": "haqsetu"}
-
-
 @app.get("/api/meta")
-def get_metadata() -> dict[str, Any]:
-    """Return available schemes and synthetic demo applicants."""
+def get_meta() -> dict[str, Any]:
+    db.init_db()
     return {
-        "schemes": registries.SCHEMES,
-        "demo_applicants": [
-            {
-                "applicant_id": v["applicant_id"],
-                "name": v["registry_name"],
-                "district": v["district"],
-                "note": (
-                    "Happy path (eligible)"
-                    if k == "STU-1001"
-                    else "Partial middle initial (Sita Devi Panda -> human review)"
-                    if k == "STU-1002"
-                    else "Income above limit (human review)"
-                    if k == "STU-1003"
-                    else "Missing domicile cert (action needed)"
-                ),
-            }
-            for k, v in registries.SYNTHETIC_REGISTRY.items()
-        ],
+        "students": db.list_students(),
+        "scholarships": db.list_scholarships(),
+        "departments": db.list_departments(),
     }
 
 
-@app.post("/api/cases", response_model=CaseResponse)
-def create_and_verify_case(payload: CaseCreateRequest) -> CaseResponse:
-    """Create a consent-gated case and run automated registry verification."""
+@app.post("/api/verifications", response_model=CaseResponse)
+def create_verification(payload: VerificationRequest) -> CaseResponse:
     db.init_db()
-
     if not payload.consent_granted:
-        raise HTTPException(
-            status_code=400,
-            detail="Explicit citizen consent is compulsory before querying any registry.",
-        )
-
+        raise HTTPException(status_code=400, detail="Explicit citizen consent is compulsory before registry lookup.")
     if payload.channel == "assisted" and not payload.operator_id:
-        raise HTTPException(
-            status_code=400,
-            detail="Assisted CSC mode requires an operator_id for auditability.",
-        )
+        raise HTTPException(status_code=400, detail="Assisted CSC mode requires an operator_id.")
 
     if payload.idempotency_key:
         existing = db.get_case_by_idempotency_key(payload.idempotency_key)
-        if existing is not None:
-            return _build_case_response(existing, idempotency_replay=True)
+        if existing:
+            return _to_response(existing, idempotency_replay=True)
 
-    tracking_id = _generate_tracking_id()
+    tid = _tracking_id("VER")
     actor = payload.operator_id if payload.channel == "assisted" and payload.operator_id else payload.channel
+    masked = f"****{payload.student_id.strip()[-4:]}"
 
+    db.record_consent(
+        subject_id=masked,
+        tracking_id=tid,
+        feature="verification",
+        scope="Verify student registry & evaluate scholarship rules",
+    )
     db.create_case(
         {
-            "tracking_id": tracking_id,
-            "applicant_id": payload.applicant_id.upper(),
+            "tracking_id": tid,
+            "case_type": "verification",
+            "subject_id": payload.student_id.strip().upper(),
             "applicant_name": payload.applicant_name.strip(),
-            "scheme_id": payload.scheme_id,
             "language": payload.language,
             "channel": payload.channel,
             "operator_id": payload.operator_id,
             "state": "CONSENT_GIVEN",
             "consent_status": "GRANTED",
-            "consent_scope": payload.consent_scope,
-            "idempotency_key": payload.idempotency_key,
-            "summary": {},
             "decision_reason": "CONSENT_RECORDED",
+            "idempotency_key": payload.idempotency_key,
+            "details": {"masked_id": masked},
         }
     )
-
     db.append_audit_log(
-        tracking_id=tracking_id,
+        tracking_id=tid,
         actor=actor,
         from_state="INITIATED",
         to_state="CONSENT_GIVEN",
-        reason="Explicit citizen consent granted",
-        details={"scope": payload.consent_scope, "channel": payload.channel},
+        reason="Explicit consent granted for registry verification",
     )
 
-    sim = None if payload.simulate_failure in (None, "normal") else payload.simulate_failure
-    outcome = registries.verify_applicant(
-        applicant_id=payload.applicant_id,
+    outcome = verification.run_verification(
+        student_id=payload.student_id,
         applicant_name=payload.applicant_name,
-        scheme_id=payload.scheme_id,
-        simulate_failure=sim,
+        simulate_outcome=payload.simulate_outcome,
     )
-
-    updated = db.update_case_state(
-        tracking_id,
-        state=outcome.next_state,
+    updated = db.update_case(
+        tid,
+        state=outcome.state,
         decision_reason=outcome.reason_code,
-        summary={**outcome.details, "confidence": outcome.confidence},
-    )
-
-    db.append_audit_log(
-        tracking_id=tracking_id,
-        actor="verification_connector",
-        from_state="CONSENT_GIVEN",
-        to_state=outcome.next_state,
-        reason=outcome.reason_code,
         details={"confidence": outcome.confidence, **outcome.details},
     )
+    db.append_audit_log(
+        tracking_id=tid,
+        actor="verification_rule_engine",
+        from_state="CONSENT_GIVEN",
+        to_state=outcome.state,
+        reason=outcome.reason_code,
+        details={"confidence": outcome.confidence},
+    )
+    return _to_response(updated)
 
-    return _build_case_response(updated)
+
+@app.post("/api/complaints", response_model=CaseResponse)
+def create_complaint(payload: ComplaintRequest) -> CaseResponse:
+    db.init_db()
+    if not payload.consent_granted:
+        raise HTTPException(status_code=400, detail="Explicit citizen consent is compulsory before routing a complaint.")
+    if payload.channel == "assisted" and not payload.operator_id:
+        raise HTTPException(status_code=400, detail="Assisted CSC mode requires an operator_id.")
+
+    if payload.idempotency_key:
+        existing = db.get_case_by_idempotency_key(payload.idempotency_key)
+        if existing:
+            return _to_response(existing, idempotency_replay=True)
+
+    tid = _tracking_id("CMP")
+    actor = payload.operator_id if payload.channel == "assisted" and payload.operator_id else payload.channel
+    subject = f"PUB-{payload.citizen_phone_last4}"
+
+    db.record_consent(
+        subject_id=subject,
+        tracking_id=tid,
+        feature="complaint_routing",
+        scope="Route public grievance to local department & share live status",
+    )
+    db.create_case(
+        {
+            "tracking_id": tid,
+            "case_type": "complaint",
+            "subject_id": subject,
+            "applicant_name": payload.citizen_name.strip(),
+            "language": payload.language,
+            "channel": payload.channel,
+            "operator_id": payload.operator_id,
+            "state": "CONSENT_GIVEN",
+            "consent_status": "GRANTED",
+            "decision_reason": "CONSENT_RECORDED",
+            "idempotency_key": payload.idempotency_key,
+            "details": {"state": payload.state, "district": payload.district},
+        }
+    )
+    db.append_audit_log(
+        tracking_id=tid,
+        actor=actor,
+        from_state="INITIATED",
+        to_state="CONSENT_GIVEN",
+        reason="Explicit consent granted for public complaint routing",
+    )
+
+    routed = complaints.route_public_complaint(
+        complaint_text=payload.complaint_text,
+        state=payload.state,
+        district=payload.district,
+        pin_code=payload.pin_code or "",
+        area_type=payload.area_type,
+    )
+    details = {
+        "state": payload.state,
+        "district": payload.district,
+        "pin_code": payload.pin_code or "",
+        "area_type": payload.area_type,
+        "department_name": routed.department_name,
+        "canonical_category": routed.canonical_category,
+        "helpline": routed.helpline,
+        "sla_hours": routed.sla_hours,
+        "confidence": routed.confidence,
+        "clarification_question": routed.clarification_question,
+        "candidates": routed.candidates or [],
+    }
+    updated = db.update_case(
+        tid,
+        state=routed.state,
+        decision_reason=routed.reason_code,
+        details=details,
+    )
+    db.append_audit_log(
+        tracking_id=tid,
+        actor="complaint_router",
+        from_state="CONSENT_GIVEN",
+        to_state=routed.state,
+        reason=f"{routed.reason_code}: {routed.department_name}",
+    )
+    return _to_response(updated)
 
 
 @app.get("/api/cases/{tracking_id}", response_model=CaseResponse)
-def get_case_status(tracking_id: str) -> CaseResponse:
-    """Fetch live case status, plain-language explanation, and audit log."""
+def get_case(tracking_id: str) -> CaseResponse:
     db.init_db()
     case = db.get_case(tracking_id)
-    if case is None:
-        raise HTTPException(status_code=404, detail=f"Case {tracking_id} not found")
-    return _build_case_response(case)
+    if not case:
+        raise HTTPException(status_code=404, detail=f"Tracking ID {tracking_id} not found")
+    return _to_response(case)
 
 
 @app.post("/api/cases/{tracking_id}/retry", response_model=CaseResponse)
-def retry_verification(tracking_id: str, payload: RetryVerificationRequest) -> CaseResponse:
-    """Retry verification for a pending/timed-out case without creating a duplicate."""
+def retry_case(tracking_id: str, payload: RetryRequest) -> CaseResponse:
     db.init_db()
     case = db.get_case(tracking_id)
-    if case is None:
-        raise HTTPException(status_code=404, detail=f"Case {tracking_id} not found")
+    if not case:
+        raise HTTPException(status_code=404, detail=f"Tracking ID {tracking_id} not found")
     if case["consent_status"] != "GRANTED":
-        raise HTTPException(status_code=400, detail="Cannot verify: citizen consent was withdrawn.")
+        raise HTTPException(status_code=400, detail="Cannot retry: citizen consent was withdrawn.")
+    if case["case_type"] != "verification":
+        raise HTTPException(status_code=400, detail="Retry is supported for pending verification cases.")
 
-    sim = None if payload.simulate_failure in (None, "normal") else payload.simulate_failure
-    outcome = registries.verify_applicant(
-        applicant_id=case["applicant_id"],
+    outcome = verification.run_verification(
+        student_id=case["subject_id"],
         applicant_name=case["applicant_name"],
-        scheme_id=case["scheme_id"],
-        simulate_failure=sim,
+        simulate_outcome=payload.simulate_outcome,
     )
-
-    updated = db.update_case_state(
+    updated = db.update_case(
         tracking_id,
-        state=outcome.next_state,
+        state=outcome.state,
         decision_reason=outcome.reason_code,
-        summary={**outcome.details, "confidence": outcome.confidence},
+        details={"confidence": outcome.confidence, **outcome.details},
     )
-
     db.append_audit_log(
         tracking_id=tracking_id,
         actor=payload.actor,
         from_state=case["state"],
-        to_state=outcome.next_state,
+        to_state=outcome.state,
         reason=f"RETRY -> {outcome.reason_code}",
-        details={"confidence": outcome.confidence, **outcome.details},
     )
-
-    return _build_case_response(updated)
+    return _to_response(updated)
 
 
 @app.post("/api/cases/{tracking_id}/consent/withdraw", response_model=CaseResponse)
 def withdraw_consent(tracking_id: str, payload: ConsentWithdrawRequest) -> CaseResponse:
-    """Withdraw citizen consent and halt all further automated checks."""
     db.init_db()
     case = db.get_case(tracking_id)
-    if case is None:
-        raise HTTPException(status_code=404, detail=f"Case {tracking_id} not found")
+    if not case:
+        raise HTTPException(status_code=404, detail=f"Tracking ID {tracking_id} not found")
 
-    updated = db.update_case_state(
+    db.withdraw_consent_record(tracking_id)
+    updated = db.update_case(
         tracking_id,
         state="CONSENT_WITHDRAWN",
         decision_reason="CONSENT_WITHDRAWN",
         consent_status="WITHDRAWN",
-        summary={"withdrawn_by": payload.actor, "withdrawal_reason": payload.reason},
+        details={"withdrawn_by": payload.actor, "reason": payload.reason},
     )
-
     db.append_audit_log(
         tracking_id=tracking_id,
         actor=payload.actor,
@@ -263,242 +305,133 @@ def withdraw_consent(tracking_id: str, payload: ConsentWithdrawRequest) -> CaseR
         to_state="CONSENT_WITHDRAWN",
         reason=payload.reason,
     )
-
-    return _build_case_response(updated)
+    return _to_response(updated)
 
 
 @app.get("/api/review-queue")
 def get_review_queue() -> dict[str, Any]:
-    """List cases awaiting human officer approval and recent activity."""
     db.init_db()
-    queue = [_build_case_response(c).model_dump() for c in db.list_review_queue()]
-    recent = [_build_case_response(c).model_dump() for c in db.list_recent_cases()]
-    return {"review_queue": queue, "recent_cases": recent}
+    items = [_to_response(c).model_dump() for c in db.list_review_queue()]
+    return {"review_queue": items}
 
 
 @app.post("/api/cases/{tracking_id}/review", response_model=CaseResponse)
-def submit_officer_review(tracking_id: str, payload: OfficerReviewRequest) -> CaseResponse:
-    """Human-in-the-loop officer decision before any irreversible approval or rejection."""
+def review_case(tracking_id: str, payload: OfficerReviewRequest) -> CaseResponse:
     db.init_db()
     case = db.get_case(tracking_id)
-    if case is None:
-        raise HTTPException(status_code=404, detail=f"Case {tracking_id} not found")
+    if not case:
+        raise HTTPException(status_code=404, detail=f"Tracking ID {tracking_id} not found")
     if case["consent_status"] != "GRANTED":
         raise HTTPException(status_code=400, detail="Cannot review: citizen consent was withdrawn.")
 
-    target_state = "COMPLETED" if payload.decision == "approve" else "REJECTED"
+    target_state = "APPROVED" if payload.decision == "approve" else "REJECTED"
     reason_code = "HUMAN_APPROVED" if payload.decision == "approve" else "HUMAN_REJECTED"
+    new_details = {**case.get("details", {}), "officer_id": payload.officer_id, "officer_note": payload.note}
 
-    new_summary = {
-        **case.get("summary", {}),
-        "officer_id": payload.officer_id,
-        "officer_note": payload.note,
-    }
-    updated = db.update_case_state(
+    updated = db.update_case(
         tracking_id,
         state=target_state,
         decision_reason=reason_code,
-        summary=new_summary,
+        details=new_details,
     )
-
     db.append_audit_log(
         tracking_id=tracking_id,
         actor=f"officer:{payload.officer_id}",
         from_state=case["state"],
         to_state=target_state,
         reason=payload.note,
-        details={"decision": payload.decision},
     )
+    return _to_response(updated)
 
-    return _build_case_response(updated)
+
+@app.post("/api/watchlists")
+def subscribe_watchlist(payload: WatchlistRequest) -> dict[str, Any]:
+    db.init_db()
+    if not payload.consent_granted:
+        raise HTTPException(status_code=400, detail="Explicit consent is required to enable Timely Alerts.")
+    db.record_consent(
+        subject_id=payload.subscriber_id.upper(),
+        tracking_id=payload.target_id.upper() if payload.target_type == "case" else None,
+        feature="timely_alert",
+        scope=f"Send {payload.channel} alerts for {payload.target_type}:{payload.target_id}",
+    )
+    item = db.upsert_watchlist(
+        subscriber_id=payload.subscriber_id,
+        subscriber_type=payload.subscriber_type,
+        target_type=payload.target_type,
+        target_id=payload.target_id,
+        channel=payload.channel,
+        language=payload.language,
+    )
+    return {"watchlist": item}
+
+
+@app.post("/api/watchlists/{watchlist_id}/opt-out")
+def opt_out_watchlist(watchlist_id: int) -> dict[str, Any]:
+    db.init_db()
+    updated = db.opt_out_watchlist(watchlist_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Watchlist entry not found")
+    return {"watchlist": updated}
+
+
+@app.get("/api/alerts")
+def get_alerts(subscriber_id: str | None = None) -> dict[str, Any]:
+    db.init_db()
+    return {"watchlists": db.list_watchlists(), "alerts": db.list_alerts(subscriber_id)}
+
+
+@app.post("/api/alerts/run")
+def trigger_daily_alerts() -> dict[str, Any]:
+    db.init_db()
+    return alerts.run_daily_alert_job()
 
 
 @app.post("/api/sms")
-def handle_sms_command(payload: SmsCommandRequest) -> dict[str, Any]:
-    """Low-bandwidth SMS/USSD command gateway for basic/feature phones.
-
-    Supported commands:
-      - CHECK <APPLICANT_ID> <FULL_NAME> [CONSENT]
-      - STATUS <TRACKING_ID>
-      - RETRY <TRACKING_ID>
-      - WITHDRAW <TRACKING_ID>
-      - HELP
-    """
+def handle_sms(payload: SmsRequest) -> dict[str, Any]:
     db.init_db()
-    text = payload.message.strip()
-    parts = text.split()
+    parts = payload.message.strip().split()
     cmd = parts[0].upper() if parts else "HELP"
 
     if cmd == "HELP":
         return {
             "reply": (
-                "HaqSetu SMS Commands:\n"
+                "Jan Sahayak SMS Commands:\n"
                 "1) CHECK STU-1001 Ramesh Kumar Mohanty CONSENT\n"
-                "2) STATUS HQ-XXXXXX\n"
-                "3) RETRY HQ-XXXXXX\n"
-                "4) WITHDRAW HQ-XXXXXX"
+                "2) STATUS VER-XXXXXX (or CMP-XXXXXX)\n"
+                "3) RETRY VER-XXXXXX\n"
+                "4) WITHDRAW VER-XXXXXX"
             ),
             "case": None,
         }
 
     if cmd == "STATUS" and len(parts) >= 2:
-        case = get_case_status(parts[1].upper())
-        return {
-            "reply": f"[{case.tracking_id}] {case.state}: {case.plain_message}",
-            "case": case.model_dump(),
-        }
+        case = get_case(parts[1])
+        return {"reply": f"[{case.tracking_id}] {case.state}: {case.plain_message}", "case": case.model_dump()}
 
     if cmd == "RETRY" and len(parts) >= 2:
-        case = retry_verification(
-            parts[1].upper(),
-            RetryVerificationRequest(simulate_failure=payload.simulate_failure or "normal", actor="sms_retry"),
-        )
-        return {
-            "reply": f"[{case.tracking_id}] {case.state}: {case.plain_message}",
-            "case": case.model_dump(),
-        }
+        case = retry_case(parts[1], RetryRequest(simulate_outcome="auto", actor="sms_retry"))
+        return {"reply": f"[{case.tracking_id}] {case.state}: {case.plain_message}", "case": case.model_dump()}
 
     if cmd == "WITHDRAW" and len(parts) >= 2:
-        case = withdraw_consent(
-            parts[1].upper(),
-            ConsentWithdrawRequest(actor=f"sms:{payload.phone_number}", reason="SMS WITHDRAW command"),
-        )
-        return {
-            "reply": f"[{case.tracking_id}] {case.state}: {case.plain_message}",
-            "case": case.model_dump(),
-        }
+        case = withdraw_consent(parts[1], ConsentWithdrawRequest(actor=f"sms:{payload.phone_number}", reason="SMS WITHDRAW"))
+        return {"reply": f"[{case.tracking_id}] {case.state}: {case.plain_message}", "case": case.model_dump()}
 
-    if cmd == "CHECK" and len(parts) >= 3:
-        applicant_id = parts[1].upper()
-        has_consent = parts[-1].upper() == "CONSENT"
-        if not has_consent:
-            return {
-                "reply": (
-                    "Consent required: reply with 'CHECK "
-                    f"{applicant_id} <Full Name> CONSENT' to allow registry verification."
-                ),
-                "case": None,
-            }
-        name_tokens = parts[2:-1]
-        if not name_tokens:
-            return {"reply": "Please include your full name before CONSENT.", "case": None}
-        applicant_name = " ".join(name_tokens)
-        case = create_and_verify_case(
-            CaseCreateRequest(
-                applicant_id=applicant_id,
-                applicant_name=applicant_name,
-                scheme_id="ODISHA_POST_MATRIC",
+    if cmd == "CHECK" and len(parts) >= 4:
+        student_id = parts[1].upper()
+        if parts[-1].upper() != "CONSENT":
+            return {"reply": f"Consent required: reply 'CHECK {student_id} <Full Name> CONSENT'.", "case": None}
+        name = " ".join(parts[2:-1])
+        case = create_verification(
+            VerificationRequest(
+                student_id=student_id,
+                applicant_name=name,
                 language=payload.language,
                 channel="sms",
                 consent_granted=True,
                 idempotency_key=payload.idempotency_key,
-                simulate_failure=payload.simulate_failure,
             )
         )
-        replay_tag = " (Idempotent Replay)" if case.idempotency_replay else ""
-        return {
-            "reply": f"[{case.tracking_id}]{replay_tag} {case.state}: {case.plain_message}",
-            "case": case.model_dump(),
-        }
+        return {"reply": f"[{case.tracking_id}] {case.state}: {case.plain_message}", "case": case.model_dump()}
 
-    return {
-        "reply": "Unrecognized SMS command. Send HELP for valid commands.",
-        "case": None,
-    }
-
-
-@app.post("/api/grievances", response_model=CaseResponse)
-def submit_grievance(payload: GrievanceRequest) -> CaseResponse:
-    """Classify a multilingual voice/text grievance and route it to the regional department."""
-    db.init_db()
-
-    if not payload.consent_granted:
-        raise HTTPException(
-            status_code=400,
-            detail="Explicit citizen consent is compulsory before logging or routing a grievance.",
-        )
-
-    if payload.idempotency_key:
-        existing = db.get_case_by_idempotency_key(payload.idempotency_key)
-        if existing is not None:
-            return _build_case_response(existing, idempotency_replay=True)
-
-    tracking_id = _generate_tracking_id()
-    actor = payload.operator_id if payload.channel == "assisted" and payload.operator_id else payload.channel
-
-    db.create_case(
-        {
-            "tracking_id": tracking_id,
-            "applicant_id": f"GRV-{payload.district.upper()[:4]}",
-            "applicant_name": payload.citizen_name.strip(),
-            "scheme_id": "GRIEVANCE_ROUTING",
-            "language": payload.language,
-            "channel": payload.channel,
-            "operator_id": payload.operator_id,
-            "state": "CONSENT_GIVEN",
-            "consent_status": "GRANTED",
-            "consent_scope": "Route civic grievance to local department and share status updates",
-            "idempotency_key": payload.idempotency_key,
-            "summary": {},
-            "decision_reason": "CONSENT_RECORDED",
-        }
-    )
-
-    db.append_audit_log(
-        tracking_id=tracking_id,
-        actor=actor,
-        from_state="INITIATED",
-        to_state="CONSENT_GIVEN",
-        reason="Explicit citizen consent granted for grievance routing",
-        details={"state": payload.state, "district": payload.district},
-    )
-
-    routing = grievance_router.route_grievance(
-        complaint_text=payload.complaint_text,
-        state=payload.state,
-        district=payload.district,
-        pin_code=payload.pin_code or "",
-        area_type=payload.area_type,
-    )
-
-    target_state = "HUMAN_REVIEW" if routing.needs_human_review else "COMPLETED"
-    if routing.clarification_question:
-        reason_code = "GRIEVANCE_CLARIFY_AREA"
-    elif routing.needs_human_review:
-        reason_code = "GRIEVANCE_HUMAN_TRIAGE"
-    else:
-        reason_code = "GRIEVANCE_ROUTED"
-
-    summary = {
-        "tracking_id": tracking_id,
-        "state": payload.state,
-        "district": payload.district,
-        "pin_code": payload.pin_code or "",
-        "area_type": payload.area_type,
-        "canonical_category": routing.canonical_category,
-        "department_name": routing.department_name,
-        "helpline": routing.helpline,
-        "sla_hours": routing.sla_hours,
-        "resolution_scope": routing.resolution_scope,
-        "confidence": routing.confidence,
-        "matched_keywords": routing.matched_keywords,
-        "clarification_question": routing.clarification_question,
-    }
-
-    updated = db.update_case_state(
-        tracking_id,
-        state=target_state,
-        decision_reason=reason_code,
-        summary=summary,
-    )
-
-    db.append_audit_log(
-        tracking_id=tracking_id,
-        actor="grievance_router",
-        from_state="CONSENT_GIVEN",
-        to_state=target_state,
-        reason=f"{reason_code}: {routing.department_name}",
-        details=summary,
-    )
-
-    return _build_case_response(updated)
+    return {"reply": "Unknown SMS command. Send HELP for valid commands.", "case": None}

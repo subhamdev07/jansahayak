@@ -1,1 +1,1 @@
-"""HaqSetu — Voice/SMS & Assisted Scholarship and Certificate Eligibility Desk."""
+"""Jan Sahayak — Governance & Public Services Prototype (Code Relay 5.0)."""
