@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#141210" />
+  <link rel="manifest" href="/static/manifest.json" />
   <title>Jan Sahayak — Citizen &amp; Student Portal</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
@@ -28,43 +30,43 @@
 
   <main class="container">
     <section class="home-hero">
-      <span class="eyebrow">Digital Governance &middot; Portal</span>
-      <h2>Choose your service portal</h2>
-      <p>Clean, direct access to verified scholarships, public grievances, and live tracking — built for both mobile and desktop.</p>
+      <span class="eyebrow" data-i18n="hero_eyebrow">Digital Governance &middot; Portal</span>
+      <h2 data-i18n="hero_title">Choose your service portal</h2>
+      <p data-i18n="hero_desc">Clean, direct access to verified scholarships, public grievances, and live tracking — built for both mobile and desktop.</p>
     </section>
 
     <div class="choice-grid">
       <div class="choice-card">
         <div>
           <span class="badge">01 &middot; Student</span>
-          <h3>Student Portal</h3>
-          <p class="muted">Sign in with your 14-digit Unique ID or register with Aadhaar to verify records and apply for 12 scholarships.</p>
+          <h3 data-i18n="card_student_title">Student Portal</h3>
+          <p class="muted" data-i18n="card_student_desc">Sign in with your 14-digit Unique ID or register with Aadhaar to verify records and apply for 12 scholarships.</p>
         </div>
         <div class="actions" style="margin-top:0;">
-          <a href="/student-login" class="btn primary">Student Login / Register &rarr;</a>
+          <a href="/student-login" class="btn primary" data-i18n="card_student_btn">Student Login / Register &rarr;</a>
         </div>
       </div>
 
       <div class="choice-card">
         <div>
           <span class="badge">02 &middot; Public</span>
-          <h3>Public Grievances</h3>
-          <p class="muted">Submit local complaints in Indian languages and track automatic department routing in real time.</p>
+          <h3 data-i18n="card_public_title">Public Grievances</h3>
+          <p class="muted" data-i18n="card_public_desc">Submit local complaints in Indian languages and track automatic department routing in real time.</p>
         </div>
         <div class="actions" style="margin-top:0;">
-          <a href="/complaints" class="btn primary">File Complaint &rarr;</a>
-          <a href="/track" class="btn">Track Status</a>
+          <a href="/complaints" class="btn primary" data-i18n="card_public_btn">File Complaint &rarr;</a>
+          <a href="/track" class="btn" data-i18n="card_track_btn">Track Status</a>
         </div>
       </div>
 
       <div class="choice-card">
         <div>
           <span class="badge">03 &middot; Officer</span>
-          <h3>Officer Console</h3>
-          <p class="muted">Review flagged scholarship mismatches and oversee public complaint escalations with audit logs.</p>
+          <h3 data-i18n="card_officer_title">Officer Console</h3>
+          <p class="muted" data-i18n="card_officer_desc">Review flagged scholarship mismatches and oversee public complaint escalations with audit logs.</p>
         </div>
         <div class="actions" style="margin-top:0;">
-          <a href="/officer" class="btn primary">Open Officer Portal &rarr;</a>
+          <a href="/officer" class="btn primary" data-i18n="card_officer_btn">Open Officer Portal &rarr;</a>
         </div>
       </div>
     </div>

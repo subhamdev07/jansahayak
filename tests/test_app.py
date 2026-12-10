@@ -15,6 +15,7 @@ from app.main import app
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     db_file = tmp_path / "test_jan_sahayak.db"
     monkeypatch.setenv("JAN_SAHAYAK_DB_PATH", str(db_file))
+    monkeypatch.delenv("SARVAM_API_KEY", raising=False)
     security._RATE_BUCKETS.clear()
     with TestClient(app) as test_client:
         yield test_client
@@ -871,3 +872,180 @@ def test_advancements_ocr_expiry_receipt_dept_officer_and_multistate(client: Tes
     watco_cases = off.get("/api/cases").json()["cases"]
     assert all("watco" in (c.get("details", {}).get("department_name", "")).lower() for c in watco_cases)
     assert off.post(f"/api/cases/{ocr_body['tracking_id']}/review", json={"decision": "approve", "note": "Cross-dept blocked"}).status_code == 403
+
+
+def test_sarvam_clef_decision_integration_and_fallback(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+    from app import complaints
+
+    captured: dict[str, object] = {}
+
+    class _FakeDecisions:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(
+                answers={
+                    "urgent": SimpleNamespace(type="noul", noul=0.92),
+                    "department": SimpleNamespace(
+                        type="choice",
+                        choice="DEPT-KHD-TPCODL",
+                        confidence=0.94,
+                        probabilities={"DEPT-KHD-TPCODL": 0.94, "DEPT-KHD-WATCO": 0.04},
+                    ),
+                    "severity": SimpleNamespace(
+                        type="score",
+                        score=5.0,
+                        confidence=0.89,
+                        legend={"5": "critical"},
+                        probabilities={"5": 0.89, "4": 0.11},
+                    ),
+                }
+            )
+
+    class _FakeSarvamClient:
+        def __init__(self, api_subscription_key: str) -> None:
+            captured["api_key"] = api_subscription_key
+            self.decisions = _FakeDecisions()
+
+    monkeypatch.setenv("SARVAM_API_KEY", "test-sarvam-key-123")
+    monkeypatch.setattr(complaints, "SarvamAI", _FakeSarvamClient)
+
+    res = client.post(
+        "/api/complaints",
+        json={
+            "citizen_name": "Ramesh Kumar",
+            "state": "Odisha",
+            "district": "Khordha",
+            "pin_code": "751001",
+            "language": "hi",
+            "complaint_text": "Live transformer wire broken call 9876543210 immediately",
+            "consent_granted": True,
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["state"] == "ROUTED"
+    assert "TPCODL" in body["details"]["department_name"]
+    assert body["details"]["decision_source"] == "sarvam_clef"
+    assert body["details"]["urgent"] is True
+    assert body["details"]["severity"] == "critical"
+    assert captured["model"] == "clef"
+    assert "motor/pump not running due to no electricity" in captured["questions"]["department"]["criteria"]["DEPT-KHD-TPCODL"]
+    assert "9876543210" not in str(captured["state"])
+    assert "[REDACTED_NUMBER]" in str(captured["state"])
+    assert body["audit_logs"][-1]["actor"] == "sarvam_clef_decision"
+
+    class _FailingClient:
+        def __init__(self, api_subscription_key: str) -> None:
+            raise RuntimeError("Sarvam unreachable")
+
+    monkeypatch.setattr(complaints, "SarvamAI", _FailingClient)
+    fb = client.post(
+        "/api/complaints",
+        json={
+            "citizen_name": "Ramesh Kumar",
+            "state": "Odisha",
+            "district": "Khordha",
+            "pin_code": "751001",
+            "language": "hi",
+            "complaint_text": "पाइप टूट गया है और पानी नहीं आ रहा",
+            "consent_granted": True,
+        },
+    ).json()
+    assert fb["state"] == "ROUTED"
+    assert "WATCO" in fb["details"]["department_name"]
+    assert fb["details"]["decision_source"] == "rule_fallback"
+
+
+def test_local_gps_location_resolve_and_complaint_routing(client: TestClient) -> None:
+    page = client.get("/complaints")
+    assert page.status_code == 200
+    assert "geolocation=(self)" in page.headers.get("permissions-policy", "")
+    assert "detect-loc-btn" in page.text
+
+    urban = client.post("/api/location/resolve", json={"lat": 20.271, "lng": 85.833})
+    assert urban.status_code == 200
+    u_data = urban.json()
+    assert u_data["matched"] is True
+    assert u_data["source"] == "local_haversine"
+    assert u_data["pin_code"] == "751001"
+    assert u_data["area_type"] == "urban"
+
+    rural = client.post("/api/location/resolve", json={"lat": 20.182, "lng": 85.616})
+    assert rural.status_code == 200
+    assert rural.json()["pin_code"] == "752055"
+    assert rural.json()["area_type"] == "rural"
+
+    far = client.post("/api/location/resolve", json={"lat": 28.6139, "lng": 77.2090})
+    assert far.status_code == 200
+    assert far.json()["matched"] is False
+
+    routed = client.post(
+        "/api/complaints",
+        json={
+            "citizen_name": "Harihar Majhi",
+            "state": "Odisha",
+            "district": "Khordha",
+            "lat": 20.182,
+            "lng": 85.616,
+            "complaint_text": "handpump broken",
+            "consent_granted": True,
+        },
+    )
+    assert routed.status_code == 200
+    body = routed.json()
+    assert body["details"]["pin_code"] == "752055"
+    assert body["details"]["area_type"] == "rural"
+    assert "RWSS" in body["details"]["department_name"]
+
+
+def test_offline_pwa_and_capacitor_assets(client: TestClient) -> None:
+    sw = client.get("/static/sw.js")
+    assert sw.status_code == 200
+    assert "jan-sahayak-shell-v1" in sw.text
+
+    manifest = client.get("/static/manifest.json")
+    assert manifest.status_code == 200
+    assert manifest.json()["short_name"] == "JanSahayak"
+
+    js = client.get("/static/common.js")
+    assert js.status_code == 200
+    assert "jan_sahayak_offline_db" in js.text
+    assert "deleteOfflineItem" in js.text
+    assert "getApiBase" in js.text
+    assert "UI_TRANSLATIONS" in js.text
+    assert "mountMobileNav" in js.text
+
+    css = client.get("/static/styles.css")
+    assert css.status_code == 200
+    assert ".mobile-nav" in css.text
+    assert "@media (min-width: 1024px)" in css.text
+
+    home = client.get("/")
+    assert home.status_code == 200
+    assert 'rel="manifest"' in home.text
+    assert 'data-i18n="hero_title"' in home.text
+
+
+def test_tight_security_headers_and_csrf_guards(client: TestClient) -> None:
+    null_origin = client.post("/api/logout", headers={"Origin": "null"})
+    assert null_origin.status_code == 403
+
+    cross_site = client.post("/api/logout", headers={"Sec-Fetch-Site": "cross-site"})
+    assert cross_site.status_code == 403
+
+    bad_referer = client.post("/api/logout", headers={"Referer": "https://evil.example/form", "Host": "testserver"})
+    assert bad_referer.status_code == 403
+
+    api_res = client.get("/api/auth/me")
+    assert api_res.status_code == 200
+    assert "no-store" in api_res.headers.get("cache-control", "")
+    assert api_res.headers.get("cross-origin-opener-policy") == "same-origin"
+    assert api_res.headers.get("cross-origin-resource-policy") == "same-origin"
+    assert api_res.headers.get("x-permitted-cross-domain-policies") == "none"
+
+    from app import security
+    tok = security.create_session_token(sub="STU-1001", role="student", name="Ramesh")
+    parsed = security._verify_payload(tok)
+    assert parsed is not None
+    assert "jti" in parsed and "iat" in parsed

@@ -69,9 +69,11 @@ def run_complaint_verification_job() -> dict[str, Any]:
     }
 
 
-async def background_job_loop(interval_seconds: int = 30) -> None:
-    """Periodic loop running Alertness Job and Complaint Verification Job."""
+async def background_job_loop(interval_seconds: int = 120) -> None:
     while True:
         await asyncio.sleep(interval_seconds)
-        db.init_db()
-        run_complaint_verification_job()
+        try:
+            await asyncio.to_thread(db.init_db)
+            await asyncio.to_thread(run_complaint_verification_job)
+        except Exception:
+            pass

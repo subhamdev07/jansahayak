@@ -49,6 +49,8 @@ class ComplaintRequest(BaseModel):
     channel: Literal["web", "voice", "sms", "assisted"] = Field(default="web")
     operator_id: str | None = Field(default=None, max_length=64)
     complaint_text: str = Field(..., min_length=4, max_length=1000)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
     consent_granted: bool = Field(...)
     idempotency_key: str | None = Field(default=None, max_length=128)
 
@@ -129,6 +131,11 @@ class OcrFallbackRequest(BaseModel):
     raw_text: str = Field(..., min_length=6, max_length=2000)
     language: Literal["en", "hi", "or", "bn"] = Field(default="en")
     consent_granted: bool = Field(...)
+
+
+class LocationResolveRequest(BaseModel):
+    lat: float = Field(..., ge=-90, le=90)
+    lng: float = Field(..., ge=-180, le=180)
 
 
 class CaseResponse(BaseModel):

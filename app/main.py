@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -25,6 +25,7 @@ from app.models import (
     DocumentVerifyRequest,
     ForgotPasswordCheckRequest,
     ForgotPasswordResetRequest,
+    LocationResolveRequest,
     OcrFallbackRequest,
     OfficerLoginRequest,
     OfficerReviewRequest,
@@ -65,17 +66,31 @@ if STATIC_DIR.exists():
 @app.middleware("http")
 async def security_middleware(request: Request, call_next):
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+        if sec_fetch_site == "cross-site":
+            return JSONResponse({"detail": "Cross-site state-changing request blocked."}, status_code=403)
         origin = request.headers.get("origin")
-        host = request.headers.get("host")
-        if origin and host:
+        referer = request.headers.get("referer")
+        host = (request.headers.get("host") or "").lower()
+        if origin is not None:
             parsed = urlparse(origin)
-            if parsed.netloc and parsed.netloc.lower() != host.lower():
+            if origin.strip().lower() == "null" or not parsed.netloc or (host and parsed.netloc.lower() != host):
                 return JSONResponse({"detail": "Cross-origin state-changing request blocked."}, status_code=403)
+        elif referer and host:
+            ref_parsed = urlparse(referer)
+            if ref_parsed.netloc and ref_parsed.netloc.lower() != host:
+                return JSONResponse({"detail": "Cross-origin referer blocked."}, status_code=403)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "same-origin"
-    response.headers["Permissions-Policy"] = "camera=(), geolocation=()"
+    response.headers["Permissions-Policy"] = "camera=(), geolocation=(self)"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self' 'unsafe-inline'; "
@@ -199,8 +214,13 @@ def _build_roadmap(case: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _to_response(case: dict[str, Any], *, idempotency_replay: bool = False) -> CaseResponse:
-    logs = db.get_audit_logs(case["tracking_id"])
+def _to_response(
+    case: dict[str, Any],
+    *,
+    idempotency_replay: bool = False,
+    audit_logs: list[dict[str, Any]] | None = None,
+) -> CaseResponse:
+    logs = audit_logs if audit_logs is not None else db.get_audit_logs(case["tracking_id"])
     plain_message = translator.format_message(
         case["decision_reason"],
         language=case["language"],
@@ -239,13 +259,15 @@ def serve_home():
 
 
 @app.get("/scholarships")
+@app.get("/schemes")
 def serve_scholarships():
-    return _serve_page("scholarships.html")
+    return _serve_page("schemes.html")
 
 
 @app.get("/student-login")
+@app.get("/login")
 def serve_student_login():
-    return _serve_page("student-login.html")
+    return _serve_page("login.html")
 
 
 @app.get("/apply")
@@ -269,8 +291,9 @@ def serve_alerts():
 
 
 @app.get("/service-desk")
+@app.get("/desk")
 def serve_service_desk():
-    return _serve_page("service-desk.html")
+    return _serve_page("desk.html")
 
 
 @app.get("/officer")
@@ -459,6 +482,7 @@ def auth_me(request: Request) -> dict[str, Any]:
 @app.post("/api/logout")
 def logout(response: Response) -> dict[str, bool]:
     security.clear_session_cookie(response)
+    response.delete_cookie(key="js_pw_reset", path="/")
     return {"ok": True}
 
 
@@ -466,6 +490,7 @@ def logout(response: Response) -> dict[str, bool]:
 def login_officer(payload: OfficerLoginRequest, request: Request, response: Response) -> dict[str, Any]:
     db.init_db()
     security.check_rate_limit("officer_login", security.client_ip(request), max_requests=10, window_seconds=60)
+    security.check_rate_limit("officer_acct", payload.officer_id.strip().upper(), max_requests=8, window_seconds=60)
     officer = db.authenticate_officer(officer_id=payload.officer_id, password=payload.password)
     if not officer:
         raise HTTPException(status_code=401, detail="Invalid Officer ID or password.")
@@ -505,6 +530,7 @@ def register_student(payload: StudentRegisterRequest, request: Request, response
 def login_student(payload: StudentLoginRequest, request: Request, response: Response) -> dict[str, Any]:
     db.init_db()
     security.check_rate_limit("student_login", security.client_ip(request), max_requests=12, window_seconds=60)
+    security.check_rate_limit("student_acct", payload.identifier.strip().upper(), max_requests=10, window_seconds=60)
     account = db.authenticate_student(identifier=payload.identifier, password=payload.password)
     if not account:
         raise HTTPException(status_code=401, detail="Invalid 14-digit Unique ID / Aadhaar or password.")
@@ -571,7 +597,7 @@ def forgot_password_reset(payload: ForgotPasswordResetRequest, request: Request,
 
 
 @app.post("/api/verifications", response_model=CaseResponse)
-def create_verification(payload: VerificationRequest, request: Request, response: Response) -> CaseResponse:
+def create_verification(payload: VerificationRequest, request: Request, response: Response, background_tasks: BackgroundTasks) -> CaseResponse:
     db.init_db()
     security.check_rate_limit("create_ver", security.client_ip(request), max_requests=30, window_seconds=60)
     sess = security.get_session(request)
@@ -734,14 +760,20 @@ def create_verification(payload: VerificationRequest, request: Request, response
                 channel="sms",
                 language=payload.language,
             )
-    alerts.run_daily_alert_job()
+    background_tasks.add_task(alerts.run_daily_alert_job)
     security.add_owned_id(request, response, security.OWNED_CASES_COOKIE, tid)
     security.add_owned_id(request, response, security.OWNED_WATCHLISTS_COOKIE, effective_student_id)
     return _to_response(updated)
 
 
+@app.post("/api/location/resolve")
+def resolve_location(payload: LocationResolveRequest, request: Request) -> dict[str, Any]:
+    security.check_rate_limit("loc_resolve", security.client_ip(request), max_requests=40, window_seconds=60)
+    return complaints.resolve_location_from_coords(payload.lat, payload.lng)
+
+
 @app.post("/api/complaints", response_model=CaseResponse)
-def create_complaint(payload: ComplaintRequest, request: Request, response: Response) -> CaseResponse:
+def create_complaint(payload: ComplaintRequest, request: Request, response: Response, background_tasks: BackgroundTasks) -> CaseResponse:
     db.init_db()
     security.check_rate_limit("create_cmp", security.client_ip(request), max_requests=30, window_seconds=60)
     if not payload.consent_granted:
@@ -789,23 +821,39 @@ def create_complaint(payload: ComplaintRequest, request: Request, response: Resp
         reason="Explicit consent granted for public complaint routing",
     )
 
+    effective_state = payload.state
+    effective_district = payload.district
+    effective_pin = (payload.pin_code or "").strip()
+    effective_area = payload.area_type
+    if not effective_pin and payload.lat is not None and payload.lng is not None:
+        loc = complaints.resolve_location_from_coords(payload.lat, payload.lng)
+        if loc.get("matched"):
+            effective_state = loc["state"] or effective_state
+            effective_district = loc["district"] or effective_district
+            effective_pin = loc["pin_code"] or effective_pin
+            if effective_area == "auto":
+                effective_area = loc["area_type"] or effective_area
+
     routed = complaints.route_public_complaint(
         complaint_text=payload.complaint_text,
-        state=payload.state,
-        district=payload.district,
-        pin_code=payload.pin_code or "",
-        area_type=payload.area_type,
+        state=effective_state,
+        district=effective_district,
+        pin_code=effective_pin,
+        area_type=effective_area,
     )
     details = {
-        "state": payload.state,
-        "district": payload.district,
-        "pin_code": payload.pin_code or "",
-        "area_type": payload.area_type,
+        "state": effective_state,
+        "district": effective_district,
+        "pin_code": effective_pin,
+        "area_type": effective_area,
         "department_name": routed.department_name,
         "canonical_category": routed.canonical_category,
         "helpline": routed.helpline,
         "sla_hours": routed.sla_hours,
         "confidence": routed.confidence,
+        "urgent": routed.urgent,
+        "severity": routed.severity,
+        "decision_source": routed.decision_source,
         "clarification_question": routed.clarification_question,
         "candidates": routed.candidates or [],
     }
@@ -815,12 +863,14 @@ def create_complaint(payload: ComplaintRequest, request: Request, response: Resp
         decision_reason=routed.reason_code,
         details=details,
     )
+    router_actor = "sarvam_clef_decision" if routed.decision_source == "sarvam_clef" else "complaint_router"
     db.append_audit_log(
         tracking_id=tid,
-        actor="complaint_router",
+        actor=router_actor,
         from_state="CONSENT_GIVEN",
         to_state=routed.state,
         reason=f"{routed.reason_code}: {routed.department_name}",
+        details={"urgent": routed.urgent, "severity": routed.severity, "confidence": routed.confidence},
     )
     db.upsert_watchlist(
         subscriber_id=subject,
@@ -830,19 +880,32 @@ def create_complaint(payload: ComplaintRequest, request: Request, response: Resp
         channel="sms",
         language=payload.language,
     )
-    alerts.run_daily_alert_job()
+    background_tasks.add_task(alerts.run_daily_alert_job)
     security.add_owned_id(request, response, security.OWNED_CASES_COOKIE, tid)
     security.add_owned_id(request, response, security.OWNED_WATCHLISTS_COOKIE, subject)
     return _to_response(updated)
 
 
-def _officer_can_access_case(officer_id: str, case: dict[str, Any]) -> bool:
-    off = db.get_officer(officer_id)
+def _officer_can_access_case(
+    officer_id: str,
+    case: dict[str, Any],
+    *,
+    officer: dict[str, Any] | None = None,
+) -> bool:
+    off = officer if officer is not None else db.get_officer(officer_id)
     if not off or off.get("department", "ALL") == "ALL":
         return True
     dept_key = off["department"].lower()
     case_dept = str(case.get("details", {}).get("department_name", "")).lower()
     return dept_key in case_dept
+
+
+def _serialize_cases(raw_cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    logs_by_tid = db.get_audit_logs_by_tracking_ids([c["tracking_id"] for c in raw_cases])
+    return [
+        _to_response(c, audit_logs=logs_by_tid.get(c["tracking_id"], [])).model_dump()
+        for c in raw_cases
+    ]
 
 
 @app.post("/api/ocr-fallback", response_model=CaseResponse)
@@ -908,14 +971,14 @@ def list_all_cases(request: Request) -> dict[str, Any]:
     sess = security.get_session(request)
     if sess and sess.get("role") == "officer":
         off_id = str(sess["sub"])
-        raw_cases = [c for c in db.list_recent_cases() if _officer_can_access_case(off_id, c)]
+        off = db.get_officer(off_id)
+        raw_cases = [c for c in db.list_recent_cases() if _officer_can_access_case(off_id, c, officer=off)]
     elif sess and sess.get("role") == "student":
         raw_cases = db.list_cases_for_subject(str(sess["sub"]))
     else:
         owned = security.get_owned_ids(request, security.OWNED_CASES_COOKIE)
         raw_cases = db.list_cases_by_ids(owned)
-    items = [_to_response(c).model_dump() for c in raw_cases]
-    return {"cases": items}
+    return {"cases": _serialize_cases(raw_cases)}
 
 
 @app.get("/api/cases/{tracking_id}/receipt")
@@ -1027,8 +1090,9 @@ def get_review_queue(request: Request) -> dict[str, Any]:
     db.init_db()
     sess = security.require_officer(request)
     off_id = str(sess["sub"])
-    items = [_to_response(c).model_dump() for c in db.list_review_queue() if _officer_can_access_case(off_id, c)]
-    return {"review_queue": items}
+    off = db.get_officer(off_id)
+    raw_cases = [c for c in db.list_review_queue() if _officer_can_access_case(off_id, c, officer=off)]
+    return {"review_queue": _serialize_cases(raw_cases)}
 
 
 @app.post("/api/cases/{tracking_id}/review", response_model=CaseResponse)
@@ -1141,7 +1205,7 @@ def trigger_background_jobs(request: Request) -> dict[str, Any]:
 
 
 @app.post("/api/sms")
-def handle_sms(payload: SmsRequest, request: Request, response: Response) -> dict[str, Any]:
+def handle_sms(payload: SmsRequest, request: Request, response: Response, background_tasks: BackgroundTasks) -> dict[str, Any]:
     db.init_db()
     security.check_rate_limit("sms", security.client_ip(request), max_requests=25, window_seconds=60)
     parts = payload.message.strip().split()
@@ -1193,6 +1257,7 @@ def handle_sms(payload: SmsRequest, request: Request, response: Response) -> dic
             ),
             request,
             response,
+            background_tasks,
         )
         return {"reply": f"[{case.tracking_id}] {case.state}: {case.plain_message}", "case": case.model_dump()}
 

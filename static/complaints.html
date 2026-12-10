@@ -72,7 +72,9 @@
         <textarea id="c-text" rows="3" required>हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा</textarea>
       </label>
       <div class="actions" style="margin-top:8px;">
+        <button type="button" id="detect-loc-btn" class="btn small">Detect My Location (GPS)</button>
         <button type="button" id="voice-dictate-btn" class="btn small">Speak Complaint (Mic)</button>
+        <span id="loc-status" class="muted" style="font-size:0.88rem; margin-left:8px;"></span>
       </div>
       <label class="consent-box">
         <input type="checkbox" id="c-consent" checked />
@@ -113,6 +115,51 @@
   <script src="/static/common.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      let detectedCoords = { lat: null, lng: null };
+      const locStatus = document.getElementById("loc-status");
+
+      function setDistrictValue(val) {
+        const sel = document.getElementById("c-district");
+        if (!val) return;
+        const exists = Array.from(sel.options).some((o) => o.value.toLowerCase() === val.toLowerCase());
+        if (!exists) {
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = val;
+          sel.appendChild(opt);
+        }
+        sel.value = val;
+      }
+
+      document.getElementById("detect-loc-btn").addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          locStatus.textContent = "GPS unavailable in this browser. Enter 6-digit PIN manually.";
+          return;
+        }
+        locStatus.textContent = "Detecting GPS location...";
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            detectedCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            const res = await postJson("/api/location/resolve", detectedCoords);
+            if (!res) {
+              locStatus.textContent = "Could not resolve coordinates locally. Enter PIN manually.";
+              return;
+            }
+            if (res.matched) {
+              document.getElementById("c-state").value = res.state;
+              setDistrictValue(res.district);
+              document.getElementById("c-pin").value = res.pin_code;
+              document.getElementById("c-area").value = res.area_type || "auto";
+            }
+            locStatus.textContent = res.message || "Location checked.";
+          },
+          () => {
+            locStatus.textContent = "Location permission denied or unavailable. Enter 6-digit PIN manually.";
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+
       document.querySelectorAll(".grv-chip").forEach((c) => {
         c.addEventListener("click", () => {
           document.getElementById("c-state").value = c.dataset.state;
@@ -146,6 +193,8 @@
           language: getSelectedLanguage(),
           channel: "web",
           complaint_text: document.getElementById("c-text").value,
+          lat: detectedCoords.lat,
+          lng: detectedCoords.lng,
           consent_granted: document.getElementById("c-consent").checked,
           idempotency_key: `cmp-${Date.now()}`,
         });

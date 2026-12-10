@@ -78,13 +78,16 @@ def create_session_token(
     ttl_seconds: int | None = None,
 ) -> str:
     ttl = ttl_seconds if ttl_seconds is not None else (STUDENT_IDLE_TIMEOUT_SECONDS if role == "student" else OFFICER_SESSION_TTL_SECONDS)
+    now = int(time.time())
     return _sign_payload(
         {
             "sub": sub,
             "role": role,
             "name": name,
             "parent_id": parent_id,
-            "exp": int(time.time()) + ttl,
+            "iat": now,
+            "exp": now + ttl,
+            "jti": secrets.token_hex(8),
         }
     )
 
@@ -179,6 +182,11 @@ def check_rate_limit(scope: str, key: str, max_requests: int = 30, window_second
     with _RATE_LOCK:
         recent = [t for t in _RATE_BUCKETS[bucket_key] if t > cutoff]
         if len(recent) >= max_requests:
+            _RATE_BUCKETS[bucket_key] = recent
             raise HTTPException(status_code=429, detail="Too many requests. Please wait a moment and try again.")
         recent.append(now)
         _RATE_BUCKETS[bucket_key] = recent
+        if len(_RATE_BUCKETS) > 1000:
+            stale = [k for k, vals in _RATE_BUCKETS.items() if not vals or vals[-1] <= cutoff]
+            for k in stale:
+                del _RATE_BUCKETS[k]

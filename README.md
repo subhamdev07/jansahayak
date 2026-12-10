@@ -47,13 +47,13 @@ app/
   translator.py     English, Hindi, Odia, and Bengali message templates
   models.py         Pydantic request & response schemas
 static/
-  index.html, student-login.html, scholarships.html, apply.html,
-  complaints.html, track.html, alerts.html, service-desk.html, officer.html,
+  index.html, login.html, schemes.html, apply.html,
+  complaints.html, track.html, alerts.html, desk.html, officer.html,
   styles.css, common.js
 tests/
   test_app.py       End-to-end automated test suite
 docs/
-  PROBLEM_STATEMENT.md, PPT_SUMMARY.md, FEATURES_TRACKER.md
+  problem.md, ppt.md, features.md
 ```
 
 ---

@@ -947,6 +947,24 @@ def get_case(tracking_id: str) -> dict[str, Any] | None:
     return _row_to_case(row)
 
 
+def get_cases_by_ids(tracking_ids: list[str]) -> dict[str, dict[str, Any]]:
+    cleaned = sorted({tid.strip().upper() for tid in tracking_ids if tid and tid.strip()})
+    if not cleaned:
+        return {}
+    placeholders = ", ".join("?" for _ in cleaned)
+    with get_connection() as db:
+        rows = db.execute(
+            f"SELECT * FROM cases WHERE tracking_id IN ({placeholders})",
+            tuple(cleaned),
+        ).fetchall()
+    result: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        parsed = _row_to_case(row)
+        if parsed:
+            result[parsed["tracking_id"]] = parsed
+    return result
+
+
 def get_case_by_idempotency_key(idempotency_key: str) -> dict[str, Any] | None:
     with get_connection() as db:
         row = db.execute(
@@ -1063,6 +1081,24 @@ def get_audit_logs(tracking_id: str) -> list[dict[str, Any]]:
         item["details"] = json.loads(item.pop("details_json", "{}") or "{}")
         result.append(item)
     return result
+
+
+def get_audit_logs_by_tracking_ids(tracking_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
+    cleaned = sorted({tid.strip().upper() for tid in tracking_ids if tid and tid.strip()})
+    if not cleaned:
+        return {}
+    placeholders = ", ".join("?" for _ in cleaned)
+    with get_connection() as db:
+        rows = db.execute(
+            f"SELECT * FROM audit_logs WHERE tracking_id IN ({placeholders}) ORDER BY id ASC",
+            tuple(cleaned),
+        ).fetchall()
+    grouped: dict[str, list[dict[str, Any]]] = {tid: [] for tid in cleaned}
+    for row in rows:
+        item = dict(row)
+        item["details"] = json.loads(item.pop("details_json", "{}") or "{}")
+        grouped.setdefault(item["tracking_id"], []).append(item)
+    return grouped
 
 
 def list_review_queue() -> list[dict[str, Any]]:
