@@ -648,6 +648,52 @@ label {
   margin-right: 6px;
 }
 
+.issue-input-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.issue-input-wrap textarea {
+  margin-top: 0;
+  flex: 1;
+}
+
+.mic-icon-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mic-icon-btn:hover {
+  background: var(--surface-soft);
+}
+
+.mic-icon-btn.mic-listening {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  animation: micPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes micPulse {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+  70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
 @keyframes spin {
   to { transform: rotate(360deg); }
 }

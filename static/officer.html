@@ -155,11 +155,20 @@
           const card = document.createElement("div");
           card.className = "card";
           const wrongField = item.details && item.details.wrong_field ? ` · Flagged: ${item.details.wrong_field}` : "";
+          const rawTs = item.created_at || (item.audit_logs && item.audit_logs[0] && item.audit_logs[0].timestamp) || "";
+          const dtObj = rawTs ? new Date(rawTs) : null;
+          const dateStr = dtObj && !isNaN(dtObj) ? dtObj.toLocaleDateString() : "-";
+          const timeStr = dtObj && !isNaN(dtObj) ? dtObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-";
+          const pinVal = item.details && item.details.pin_code ? String(item.details.pin_code) : "Not provided";
+          const metaLine = item.case_type === "complaint"
+            ? `Date: ${dateStr} · Time: ${timeStr} · PIN Code: ${pinVal}`
+            : `Date: ${dateStr} · Time: ${timeStr}`;
           card.innerHTML = `
             <div class="result-header">
               <strong>${escapeHtml(item.tracking_id)} (${escapeHtml(item.case_type.toUpperCase())}) — ${escapeHtml(item.applicant_name)}</strong>
               <span class="badge HUMAN_REVIEW">${escapeHtml(item.decision_reason)}${escapeHtml(wrongField)}</span>
             </div>
+            <p class="muted" style="font-size:0.84rem; margin:6px 0 0;">${escapeHtml(metaLine)}</p>
             <p class="plain-msg">${escapeHtml(item.plain_message)}</p>
             <div class="actions">
               <button type="button" class="btn primary" data-act="approve">Approve Case</button>

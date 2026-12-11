@@ -153,5 +153,6 @@ class CaseResponse(BaseModel):
     details: dict[str, Any]
     boolean_status: dict[str, bool] = Field(default_factory=dict)
     roadmap_stages: list[dict[str, Any]] = Field(default_factory=list)
+    created_at: str | None = None
     idempotency_replay: bool = False
     audit_logs: list[dict[str, Any]]

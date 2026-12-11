@@ -44,20 +44,24 @@
 
     <form id="complaint-form" class="card">
       <div class="grid">
-        <label>Citizen Full Name <input type="text" id="c-name" value="Ramesh Kumar Mohanty" required /></label>
-        <label>Phone (Last 4 Digits) <input type="text" id="c-phone4" value="4321" maxlength="4" required /></label>
-        <label>State <input type="text" id="c-state" value="Odisha" required /></label>
+        <label>Citizen Full Name <input type="text" id="c-name" placeholder="Enter your full name" required /></label>
+        <label>Phone (Last 4 Digits) <input type="text" id="c-phone4" maxlength="4" pattern="\d{4}" placeholder="4 digits e.g. 4321" required /></label>
+        <label>State <input type="text" id="c-state" placeholder="e.g. Odisha, West Bengal, Bihar" required /></label>
         <label>
           District
-          <select id="c-district">
+          <select id="c-district" required>
+            <option value="">-- Select District --</option>
             <option value="Khordha">Khordha</option>
             <option value="Cuttack">Cuttack</option>
             <option value="Puri">Puri</option>
             <option value="Ganjam">Ganjam</option>
             <option value="Kalahandi">Kalahandi</option>
+            <option value="Kolkata">Kolkata</option>
+            <option value="South 24 Parganas">South 24 Parganas</option>
+            <option value="Patna">Patna</option>
           </select>
         </label>
-        <label>PIN Code <input type="text" id="c-pin" value="751001" placeholder="6-digit PIN" /></label>
+        <label>PIN Code <input type="text" id="c-pin" placeholder="6-digit PIN" /></label>
         <label>
           Area Type
           <select id="c-area">
@@ -69,12 +73,29 @@
       </div>
       <label style="margin-top:12px;">
         Describe Your Issue (Odia, Hindi, Bengali, or English)
-        <textarea id="c-text" rows="3" required>हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा</textarea>
+        <div class="issue-input-wrap">
+          <textarea id="c-text" rows="3" placeholder="Describe your complaint in Odia, Hindi, Bengali, or English..." required></textarea>
+          <button type="button" id="voice-dictate-btn" class="mic-icon-btn" title="Start / Stop voice input" aria-label="Start or stop voice input" aria-pressed="false">
+            <svg id="mic-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <svg id="stop-icon-svg" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+            </svg>
+          </button>
+        </div>
       </label>
       <div class="actions" style="margin-top:8px;">
         <button type="button" id="detect-loc-btn" class="btn small">Detect My Location (GPS)</button>
-        <button type="button" id="voice-dictate-btn" class="btn small">Speak Complaint (Mic)</button>
-        <span id="loc-status" class="muted" style="font-size:0.88rem; margin-left:8px;"></span>
+        <select id="mic-lang" aria-label="Voice input language" style="width:auto; min-height:36px; margin-top:0; padding:4px 10px; font-size:0.82rem;">
+          <option value="hi-IN">Mic: Hindi (hi-IN)</option>
+          <option value="en-IN">Mic: English (en-IN)</option>
+        </select>
+        <span id="loc-status" class="muted" style="font-size:0.86rem;"></span>
+        <span id="mic-status" class="muted" style="font-size:0.86rem;"></span>
       </div>
       <label class="consent-box">
         <input type="checkbox" id="c-consent" checked />
@@ -172,13 +193,103 @@
         });
       });
 
-      document.getElementById("voice-dictate-btn").addEventListener("click", () => {
+      const micBtn = document.getElementById("voice-dictate-btn");
+      const micIcon = document.getElementById("mic-icon-svg");
+      const stopIcon = document.getElementById("stop-icon-svg");
+      const micStatus = document.getElementById("mic-status");
+      const micLangSel = document.getElementById("mic-lang");
+      const textArea = document.getElementById("c-text");
+      let activeRec = null;
+      let isListening = false;
+      let hadMicError = false;
+      let baseTextBeforeMic = "";
+      let finalizedTranscript = "";
+
+      const globalLangSel = document.getElementById("global-lang");
+      if (globalLangSel) {
+        globalLangSel.addEventListener("change", () => {
+          micLangSel.value = globalLangSel.value === "en" ? "en-IN" : "hi-IN";
+        });
+        if (globalLangSel.value === "en") micLangSel.value = "en-IN";
+      }
+
+      function setMicListeningState(listening) {
+        isListening = listening;
+        micBtn.classList.toggle("mic-listening", listening);
+        micBtn.setAttribute("aria-pressed", listening ? "true" : "false");
+        micIcon.classList.toggle("hidden", listening);
+        stopIcon.classList.toggle("hidden", !listening);
+      }
+
+      micBtn.addEventListener("click", () => {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec) return alert("Browser voice recognition is unavailable here. Please type your complaint.");
+        if (!SpeechRec) {
+          micStatus.textContent = "Browser voice recognition unsupported here. Open in Chrome/Edge or type below.";
+          return;
+        }
+        if (isListening && activeRec) {
+          micStatus.textContent = "Stopping mic...";
+          activeRec.stop();
+          return;
+        }
         const rec = new SpeechRec();
-        rec.lang = { en: "en-IN", hi: "hi-IN", or: "or-IN", bn: "bn-IN" }[getSelectedLanguage()] || "hi-IN";
-        rec.onresult = (event) => { document.getElementById("c-text").value = event.results[0][0].transcript; };
-        rec.start();
+        activeRec = rec;
+        hadMicError = false;
+        rec.lang = micLangSel.value || "hi-IN";
+        rec.continuous = true;
+        rec.interimResults = true;
+        baseTextBeforeMic = textArea.value.trim();
+        finalizedTranscript = "";
+
+        rec.onstart = () => {
+          setMicListeningState(true);
+          micStatus.textContent = `Listening (${rec.lang})... tap stop button when done.`;
+        };
+        rec.onresult = (event) => {
+          let interim = "";
+          let freshFinal = "";
+          for (let i = 0; i < event.results.length; i++) {
+            const res = event.results[i];
+            if (res.isFinal) {
+              freshFinal += res[0].transcript + " ";
+            } else {
+              interim += res[0].transcript;
+            }
+          }
+          finalizedTranscript = freshFinal.trim();
+          const spoken = [finalizedTranscript, interim.trim()].filter(Boolean).join(" ");
+          textArea.value = [baseTextBeforeMic, spoken].filter(Boolean).join(" ");
+        };
+        rec.onerror = (ev) => {
+          hadMicError = true;
+          const code = ev && ev.error ? ev.error : "unknown";
+          const hints = {
+            "not-allowed": "Mic permission denied. Allow microphone in browser site settings.",
+            "service-not-allowed": "Speech service blocked in this browser. Open http://localhost:1256/complaints in Chrome/Edge.",
+            "audio-capture": "No working microphone found on this device.",
+            "network": "Browser speech service unreachable (network/webview blocked). Use Chrome/Edge with internet or type below.",
+            "no-speech": "No voice detected. Speak closer to mic and try again.",
+            "language-not-supported": "Selected mic language not supported; switch to English (en-IN) or Hindi (hi-IN).",
+          };
+          micStatus.textContent = hints[code] || `Mic error (${code}). Please type your complaint.`;
+          setMicListeningState(false);
+          activeRec = null;
+        };
+        rec.onend = () => {
+          setMicListeningState(false);
+          activeRec = null;
+          if (!hadMicError) {
+            micStatus.textContent = textArea.value.trim() ? "Voice captured." : "Mic stopped.";
+          }
+        };
+        try {
+          rec.start();
+        } catch (err) {
+          hadMicError = true;
+          setMicListeningState(false);
+          activeRec = null;
+          micStatus.textContent = "Could not start microphone in this browser.";
+        }
       });
 
       document.getElementById("complaint-form").addEventListener("submit", async (e) => {

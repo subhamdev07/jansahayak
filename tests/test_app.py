@@ -961,7 +961,16 @@ def test_local_gps_location_resolve_and_complaint_routing(client: TestClient) ->
     page = client.get("/complaints")
     assert page.status_code == 200
     assert "geolocation=(self)" in page.headers.get("permissions-policy", "")
+    assert "microphone=(self)" in page.headers.get("permissions-policy", "")
     assert "detect-loc-btn" in page.text
+    assert 'id="mic-lang"' in page.text
+    assert 'value="Ramesh Kumar Mohanty"' not in page.text
+    assert 'value="4321"' not in page.text
+    assert 'id="c-state" value="Odisha"' not in page.text
+    assert "issue-input-wrap" in page.text
+    assert "mic-icon-btn" in page.text
+    assert "stop-icon-svg" in page.text
+    assert "rec.continuous = true" in page.text
 
     urban = client.post("/api/location/resolve", json={"lat": 20.271, "lng": 85.833})
     assert urban.status_code == 200
@@ -1086,3 +1095,8 @@ def test_tricolor_typescript_and_tailwind_ui(client: TestClient) -> None:
     ts_out = client.get("/static/js/tricolor.js")
     assert ts_out.status_code == 200
     assert "animateLightCount" in ts_out.text
+
+    officer_page = client.get("/officer")
+    assert officer_page.status_code == 200
+    assert "PIN Code:" in officer_page.text
+    assert "item.created_at" in officer_page.text

@@ -86,7 +86,7 @@ async def security_middleware(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "same-origin"
-    response.headers["Permissions-Policy"] = "camera=(), geolocation=(self)"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=(self)"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
@@ -243,6 +243,7 @@ def _to_response(
         details=case.get("details", {}),
         boolean_status=_boolean_status(case),
         roadmap_stages=_build_roadmap(case),
+        created_at=case.get("created_at"),
         idempotency_replay=idempotency_replay,
         audit_logs=logs,
     )
