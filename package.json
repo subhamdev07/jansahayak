@@ -6,7 +6,8 @@
     "cap:add": "npx cap add android",
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android",
-    "android:prep": "npx cap sync android && npx cap open android"
+    "android:prep": "npx cap sync android && npx cap open android",
+    "deploy:vercel": "npx vercel --prod"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
