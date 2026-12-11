@@ -35,12 +35,14 @@ Jan Sahayak is a multilingual digital governance platform built for last-mile ci
 ## Project Structure
 
 ```text
+api/
+  index.py          Single-link Vercel serverless FastAPI entrypoint
 app/
   main.py           FastAPI application, middleware, auth & API routes
   db.py             Dual SQLite & Supabase PostgreSQL layer + seed data
   security.py       HMAC session cookies, RBAC, Aadhaar pepper & rate limiting
   verification.py   Strict deterministic rule engine & name match scoring
-  complaints.py     Multilingual & code-mixed department routing
+  complaints.py     Sarvam Clef decision routing, GPS-to-PIN & rule fallback
   ocr.py            Forgiving OCR fallback parser for missing digital records
   alerts.py         Rule-based deadline & status notification dispatcher
   jobs.py           Background complaint & alertness jobs
@@ -49,11 +51,13 @@ app/
 static/
   index.html, login.html, schemes.html, apply.html,
   complaints.html, track.html, alerts.html, desk.html, officer.html,
-  styles.css, common.js
+  styles.css, common.js, manifest.json, sw.js
 tests/
   test_app.py       End-to-end automated test suite
 docs/
-  problem.md, ppt.md, features.md
+  problem.md, ppt.md, features.md, vercel.md
+vercel.json         Unified Vercel routing config (frontend + backend)
+.env.vercel.example Vercel environment variables template
 ```
 
 ---
