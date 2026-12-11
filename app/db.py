@@ -26,10 +26,13 @@ except ImportError:
     psycopg2 = None
 
 _PG_POOL: Any = None
+_PG_FALLBACK_TO_SQLITE = False
 _INITIALIZED_TARGET: str | None = None
 
 
 def _use_postgres() -> bool:
+    if _PG_FALLBACK_TO_SQLITE:
+        return False
     if os.getenv("JAN_SAHAYAK_FORCE_SQLITE") == "1":
         return False
     if "JAN_SAHAYAK_DB_PATH" in os.environ and os.environ["JAN_SAHAYAK_DB_PATH"] != "jan_sahayak.db":
@@ -51,7 +54,11 @@ def _get_pg_pool() -> Any:
 
 
 def get_db_path() -> str:
-    return os.getenv("JAN_SAHAYAK_DB_PATH", "jan_sahayak.db")
+    if "JAN_SAHAYAK_DB_PATH" in os.environ:
+        return os.environ["JAN_SAHAYAK_DB_PATH"]
+    if os.getenv("VERCEL"):
+        return "/tmp/jan_sahayak.db"
+    return "jan_sahayak.db"
 
 
 def utc_now_iso() -> str:
@@ -87,29 +94,35 @@ class _DBSession:
 
 @contextmanager
 def get_connection() -> Iterator[_DBSession]:
+    global _PG_FALLBACK_TO_SQLITE
     if _use_postgres():
-        pool = _get_pg_pool()
-        conn = pool.getconn()
         try:
-            if conn.closed:
-                pool.putconn(conn, close=True)
-                conn = pool.getconn()
-            yield _DBSession(conn, is_pg=True)
-            conn.commit()
+            pool = _get_pg_pool()
+            conn = pool.getconn()
         except Exception:
-            if not conn.closed:
-                conn.rollback()
-            raise
-        finally:
-            pool.putconn(conn)
-    else:
-        conn = sqlite3.connect(get_db_path())
-        conn.row_factory = sqlite3.Row
-        try:
-            yield _DBSession(conn, is_pg=False)
-            conn.commit()
-        finally:
-            conn.close()
+            _PG_FALLBACK_TO_SQLITE = True
+            conn = None
+        if conn is not None:
+            try:
+                if conn.closed:
+                    pool.putconn(conn, close=True)
+                    conn = pool.getconn()
+                yield _DBSession(conn, is_pg=True)
+                conn.commit()
+            except Exception:
+                if not conn.closed:
+                    conn.rollback()
+                raise
+            finally:
+                pool.putconn(conn)
+            return
+    conn = sqlite3.connect(get_db_path())
+    conn.row_factory = sqlite3.Row
+    try:
+        yield _DBSession(conn, is_pg=False)
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def init_db(force: bool = False) -> None:

@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import hashlib
 import hmac
+import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import date
@@ -43,13 +44,14 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.init_db()
-    task = asyncio.create_task(jobs.background_job_loop(interval_seconds=30))
+    task = None if os.getenv("VERCEL") else asyncio.create_task(jobs.background_job_loop(interval_seconds=30))
     try:
         yield
     finally:
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
 
 app = FastAPI(

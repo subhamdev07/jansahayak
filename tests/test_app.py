@@ -1049,3 +1049,19 @@ def test_tight_security_headers_and_csrf_guards(client: TestClient) -> None:
     parsed = security._verify_payload(tok)
     assert parsed is not None
     assert "jti" in parsed and "iat" in parsed
+
+
+def test_vercel_single_entrypoint_and_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+    from pathlib import Path
+    from api.index import app as vercel_app
+    from app import db
+
+    assert vercel_app.title.startswith("Jan Sahayak")
+    vjson = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
+    assert vjson["rewrites"][0]["destination"] == "/api/index"
+    assert "static/**" in vjson["functions"]["api/index.py"]["includeFiles"]
+
+    monkeypatch.delenv("JAN_SAHAYAK_DB_PATH", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    assert db.get_db_path() == "/tmp/jan_sahayak.db"
