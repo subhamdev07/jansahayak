@@ -7,13 +7,17 @@
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android",
     "android:prep": "npx cap sync android && npx cap open android",
-    "deploy:vercel": "npx vercel --prod"
+    "deploy:vercel": "npx vercel --prod",
+    "build:ui": "npx tsc && npx @tailwindcss/cli -i static/src/input.css -o static/tailwind.css --minify"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
     "@capacitor/core": "^6.1.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.1.0"
+    "@capacitor/cli": "^6.1.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
   }
 }

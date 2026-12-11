@@ -6,9 +6,11 @@
   <meta name="theme-color" content="#141210" />
   <link rel="manifest" href="/static/manifest.json" />
   <title>Jan Sahayak — Citizen &amp; Student Portal</title>
+  <link rel="stylesheet" href="/static/tailwind.css" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+  <div class="tricolor-light-strip" aria-hidden="true"></div>
   <header class="topbar">
     <a href="/" class="brand">
       <div class="brand-mark">JS</div>
@@ -29,14 +31,40 @@
   </header>
 
   <main class="container">
-    <section class="home-hero">
+    <section class="home-hero fade-up-soft">
       <span class="eyebrow" data-i18n="hero_eyebrow">Digital Governance &middot; Portal</span>
       <h2 data-i18n="hero_title">Choose your service portal</h2>
       <p data-i18n="hero_desc">Clean, direct access to verified scholarships, public grievances, and live tracking — built for both mobile and desktop.</p>
     </section>
 
+    <section class="grid grid-cols-3 gap-2.5 md:gap-4 my-3 fade-up-soft" aria-label="Live platform metrics">
+      <div class="rounded-xl border border-orange-300 bg-orange-50/90 p-3 md:p-4 text-center">
+        <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-orange-800">
+          <span class="h-2 w-2 rounded-full bg-orange-500 animate-pulse"></span>
+          <span>Schemes</span>
+        </div>
+        <div id="cnt-schemes" class="mt-1 text-xl md:text-2xl font-extrabold text-orange-700">0</div>
+      </div>
+
+      <div class="rounded-xl border border-slate-300 bg-white p-3 md:p-4 text-center">
+        <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-700">
+          <span class="h-2 w-2 rounded-full bg-slate-500 animate-pulse"></span>
+          <span>Rule Check</span>
+        </div>
+        <div id="cnt-accuracy" class="mt-1 text-xl md:text-2xl font-extrabold text-slate-900">0%</div>
+      </div>
+
+      <div class="rounded-xl border border-green-300 bg-green-50/90 p-3 md:p-4 text-center">
+        <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-green-800">
+          <span class="h-2 w-2 rounded-full bg-green-600 animate-pulse"></span>
+          <span>Live Alerts</span>
+        </div>
+        <div id="cnt-alerts" class="mt-1 text-xl md:text-2xl font-extrabold text-green-700">0</div>
+      </div>
+    </section>
+
     <div class="choice-grid">
-      <div class="choice-card">
+      <div class="choice-card border-t-4 border-t-orange-500">
         <div>
           <span class="badge">01 &middot; Student</span>
           <h3 data-i18n="card_student_title">Student Portal</h3>
@@ -47,7 +75,7 @@
         </div>
       </div>
 
-      <div class="choice-card">
+      <div class="choice-card border-t-4 border-t-slate-400">
         <div>
           <span class="badge">02 &middot; Public</span>
           <h3 data-i18n="card_public_title">Public Grievances</h3>
@@ -59,7 +87,7 @@
         </div>
       </div>
 
-      <div class="choice-card">
+      <div class="choice-card border-t-4 border-t-green-600">
         <div>
           <span class="badge">03 &middot; Officer</span>
           <h3 data-i18n="card_officer_title">Officer Console</h3>
@@ -82,5 +110,6 @@
   </main>
 
   <script src="/static/common.js"></script>
+  <script src="/static/js/tricolor.js"></script>
 </body>
 </html>

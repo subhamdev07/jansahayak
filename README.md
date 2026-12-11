@@ -75,10 +75,11 @@ vercel.json         Unified Vercel routing config (frontend + backend)
    cp .env.example .env
    ```
 
-3. **Run the server (port `5012`):**
+3. **Run the unified server (Frontend + Backend on port `1256`):**
    ```bash
-   python -m uvicorn app.main:app --host 127.0.0.1 --port 5012
+   python main.py
    ```
+   Open **http://127.0.0.1:1256**
 
 4. **Run the test suite:**
    ```bash

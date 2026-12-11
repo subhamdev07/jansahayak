@@ -1054,9 +1054,11 @@ def test_tight_security_headers_and_csrf_guards(client: TestClient) -> None:
 def test_vercel_single_entrypoint_and_config(monkeypatch: pytest.MonkeyPatch) -> None:
     import json
     from pathlib import Path
+    from main import app as root_app
     from api.index import app as vercel_app
     from app import db
 
+    assert root_app is vercel_app
     assert vercel_app.title.startswith("Jan Sahayak")
     vjson = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
     assert vjson["rewrites"][0]["destination"] == "/api/index"
@@ -1065,3 +1067,22 @@ def test_vercel_single_entrypoint_and_config(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.delenv("JAN_SAHAYAK_DB_PATH", raising=False)
     monkeypatch.setenv("VERCEL", "1")
     assert db.get_db_path() == "/tmp/jan_sahayak.db"
+
+
+def test_tricolor_typescript_and_tailwind_ui(client: TestClient) -> None:
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "tricolor-light-strip" in home.text
+    assert 'id="cnt-schemes"' in home.text
+    assert 'id="cnt-accuracy"' in home.text
+    assert 'id="cnt-alerts"' in home.text
+    assert "/static/tailwind.css" in home.text
+    assert "/static/js/tricolor.js" in home.text
+
+    tw = client.get("/static/tailwind.css")
+    assert tw.status_code == 200
+    assert "tricolor-light-strip" in tw.text
+
+    ts_out = client.get("/static/js/tricolor.js")
+    assert ts_out.status_code == 200
+    assert "animateLightCount" in ts_out.text
