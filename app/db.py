@@ -53,12 +53,22 @@ def _get_pg_pool() -> Any:
     return _PG_POOL
 
 
+def _is_readonly_serverless() -> bool:
+    return bool(
+        os.getenv("VERCEL")
+        or os.getenv("VERCEL_ENV")
+        or os.getenv("AWS_LAMBDA_FUNCTION_NAME")
+        or not os.access(".", os.W_OK)
+    )
+
+
 def get_db_path() -> str:
-    if "JAN_SAHAYAK_DB_PATH" in os.environ:
-        return os.environ["JAN_SAHAYAK_DB_PATH"]
-    if os.getenv("VERCEL"):
+    env_path = (os.getenv("JAN_SAHAYAK_DB_PATH") or "").strip()
+    if _is_readonly_serverless():
+        if env_path.startswith("/tmp/"):
+            return env_path
         return "/tmp/jan_sahayak.db"
-    return "jan_sahayak.db"
+    return env_path or "jan_sahayak.db"
 
 
 def utc_now_iso() -> str:
@@ -116,7 +126,14 @@ def get_connection() -> Iterator[_DBSession]:
             finally:
                 pool.putconn(conn)
             return
-    conn = sqlite3.connect(get_db_path())
+    db_path = get_db_path()
+    try:
+        conn = sqlite3.connect(db_path)
+    except sqlite3.OperationalError:
+        if db_path != "/tmp/jan_sahayak.db":
+            conn = sqlite3.connect("/tmp/jan_sahayak.db")
+        else:
+            raise
     conn.row_factory = sqlite3.Row
     try:
         yield _DBSession(conn, is_pg=False)

@@ -1076,6 +1076,8 @@ def test_vercel_single_entrypoint_and_config(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.delenv("JAN_SAHAYAK_DB_PATH", raising=False)
     monkeypatch.setenv("VERCEL", "1")
     assert db.get_db_path() == "/tmp/jan_sahayak.db"
+    monkeypatch.setenv("JAN_SAHAYAK_DB_PATH", "jan_sahayak.db")
+    assert db.get_db_path() == "/tmp/jan_sahayak.db"
 
 
 def test_tricolor_typescript_and_tailwind_ui(client: TestClient) -> None:
