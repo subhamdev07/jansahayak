@@ -737,7 +737,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
-      const authRes = await fetch("/api/auth/me");
+      const authRes = await apiFetch("/api/auth/me");
       const authData = await authRes.json();
       if (!authData.authenticated || !authData.user || !["student", "officer"].includes(authData.user.role)) {
         localStorage.removeItem("jan_sahayak_student_session");
@@ -750,7 +750,7 @@
         return;
       }
 
-      const res = await fetch("/api/scholarships");
+      const res = await apiFetch("/api/scholarships");
       const data = await res.json();
       allScholarships = data.scholarships;
 

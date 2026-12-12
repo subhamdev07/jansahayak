@@ -134,7 +134,7 @@
         }
       } catch {}
 
-      const res = await fetch("/api/scholarships");
+      const res = await apiFetch("/api/scholarships");
       const data = await res.json();
       allScholarships = data.scholarships;
       renderCatalog("ALL");

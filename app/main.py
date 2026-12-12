@@ -65,13 +65,33 @@ if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
+CAPACITOR_ORIGINS = {
+    "http://localhost",
+    "https://localhost",
+    "capacitor://localhost",
+    "http://127.0.0.1",
+}
+
+
 @app.middleware("http")
 async def security_middleware(request: Request, call_next):
-    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+    origin = request.headers.get("origin")
+    origin_clean = origin.strip().rstrip("/").lower() if origin else ""
+    is_capacitor_origin = origin_clean in CAPACITOR_ORIGINS
+
+    if request.method == "OPTIONS" and is_capacitor_origin:
+        preflight = Response(status_code=204)
+        preflight.headers["Access-Control-Allow-Origin"] = origin.strip()
+        preflight.headers["Access-Control-Allow-Credentials"] = "true"
+        preflight.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        preflight.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+        preflight.headers["Vary"] = "Origin"
+        return preflight
+
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and not is_capacitor_origin:
         sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
         if sec_fetch_site == "cross-site":
             return JSONResponse({"detail": "Cross-site state-changing request blocked."}, status_code=403)
-        origin = request.headers.get("origin")
         referer = request.headers.get("referer")
         host = (request.headers.get("host") or "").lower()
         if origin is not None:
@@ -88,8 +108,12 @@ async def security_middleware(request: Request, call_next):
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=(self)"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
-    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "cross-origin" if is_capacitor_origin else "same-origin"
     response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    if is_capacitor_origin and origin:
+        response.headers["Access-Control-Allow-Origin"] = origin.strip()
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Vary"] = "Origin"
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
         response.headers["Pragma"] = "no-cache"
@@ -505,7 +529,7 @@ def login_officer(payload: OfficerLoginRequest, request: Request, response: Resp
         name=officer["full_name"],
     )
     security.set_session_cookie(response, token)
-    return {"officer": officer}
+    return {"officer": officer, "token": token}
 
 
 @app.post("/api/student/register")
@@ -528,7 +552,7 @@ def register_student(payload: StudentRegisterRequest, request: Request, response
         ttl_seconds=security.STUDENT_IDLE_TIMEOUT_SECONDS,
     )
     security.set_session_cookie(response, token, max_age=security.STUDENT_IDLE_TIMEOUT_SECONDS)
-    return {"account": account, "profile": None}
+    return {"account": account, "profile": None, "token": token}
 
 
 @app.post("/api/student/login")
@@ -548,7 +572,7 @@ def login_student(payload: StudentLoginRequest, request: Request, response: Resp
         ttl_seconds=security.STUDENT_IDLE_TIMEOUT_SECONDS,
     )
     security.set_session_cookie(response, token, max_age=security.STUDENT_IDLE_TIMEOUT_SECONDS)
-    return {"account": account, "profile": profile}
+    return {"account": account, "profile": profile, "token": token}
 
 
 @app.post("/api/student/heartbeat")

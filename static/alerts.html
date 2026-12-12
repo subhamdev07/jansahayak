@@ -46,7 +46,7 @@
   <script src="/static/common.js"></script>
   <script>
     async function loadAlertsBoard() {
-      const res = await fetch("/api/alerts");
+      const res = await apiFetch("/api/alerts");
       const data = await res.json();
       const board = document.getElementById("alerts-board");
       board.innerHTML = "";
@@ -70,7 +70,7 @@
         const btn = div.querySelector("button");
         if (btn) {
           btn.addEventListener("click", async () => {
-            await fetch(`/api/watchlists/${w.watchlist_id}/opt-out`, { method: "POST" });
+            await apiFetch(`/api/watchlists/${w.watchlist_id}/opt-out`, { method: "POST" });
             loadAlertsBoard();
           });
         }

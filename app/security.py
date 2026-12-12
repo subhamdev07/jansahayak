@@ -108,7 +108,12 @@ def clear_session_cookie(response: Response) -> None:
 
 
 def get_session(request: Request) -> dict[str, Any] | None:
-    return _verify_payload(request.cookies.get(SESSION_COOKIE_NAME))
+    tok = request.cookies.get(SESSION_COOKIE_NAME)
+    if not tok:
+        auth = request.headers.get("authorization") or ""
+        if auth.lower().startswith("bearer "):
+            tok = auth[7:].strip()
+    return _verify_payload(tok)
 
 
 def refresh_student_session(request: Request, response: Response) -> dict[str, Any] | None:

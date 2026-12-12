@@ -106,7 +106,7 @@
     async function trackById(trackingId, last4 = "") {
       const cleanId = trackingId.trim().toUpperCase();
       const q = last4.trim() ? `?verify_last4=${encodeURIComponent(last4.trim())}` : "";
-      const res = await fetch(`/api/cases/${encodeURIComponent(cleanId)}${q}`);
+      const res = await apiFetch(`/api/cases/${encodeURIComponent(cleanId)}${q}`);
       const data = await res.json();
       if (!res.ok) return alert(data.detail || t("track_not_found"));
       activeTrackingId = cleanId;
@@ -114,7 +114,7 @@
     }
 
     async function loadBooleanTrackingTables() {
-      const res = await fetch("/api/cases");
+      const res = await apiFetch("/api/cases");
       const data = await res.json();
       const verBody = document.getElementById("ver-cases-body");
       const cmpBody = document.getElementById("cmp-cases-body");

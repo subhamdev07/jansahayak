@@ -135,7 +135,7 @@
     }
 
     async function checkOfficerAuth() {
-      const res = await fetch("/api/auth/me");
+      const res = await apiFetch("/api/auth/me");
       const data = await res.json();
       if (data.authenticated && data.user && data.user.role === "officer") {
         showLoggedIn(data.user.sub);
@@ -146,7 +146,7 @@
     }
 
     async function loadOfficerDashboard() {
-      const [qRes, cRes] = await Promise.all([fetch("/api/review-queue"), fetch("/api/cases")]);
+      const [qRes, cRes] = await Promise.all([apiFetch("/api/review-queue"), apiFetch("/api/cases")]);
       if (qRes.status === 401 || qRes.status === 403) {
         showLoggedOut();
         return;
@@ -231,7 +231,7 @@
         e.preventDefault();
         const err = document.getElementById("off-login-err");
         err.classList.add("hidden");
-        const res = await fetch("/api/officer/login", {
+        const res = await apiFetch("/api/officer/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -246,20 +246,22 @@
           return;
         }
         document.getElementById("off-pass").value = "";
+        saveNativeToken(data.token);
         showLoggedIn(data.officer.officer_id);
         await loadOfficerDashboard();
       });
 
       document.getElementById("officer-logout-btn").addEventListener("click", async () => {
-        await fetch("/api/logout", { method: "POST" });
+        await apiFetch("/api/logout", { method: "POST" });
+        clearNativeToken();
         showLoggedOut();
       });
 
       document.getElementById("refresh-queue-btn").addEventListener("click", loadOfficerDashboard);
       document.getElementById("run-jobs-officer-btn").addEventListener("click", async () => {
-        const res = await fetch("/api/jobs/run", { method: "POST" });
+        const res = await apiFetch("/api/jobs/run", { method: "POST" });
         if (!res.ok) return alert(t("off_sess_req"));
-        await fetch("/api/alerts/run", { method: "POST" });
+        await apiFetch("/api/alerts/run", { method: "POST" });
         await loadOfficerDashboard();
       });
 

@@ -6,8 +6,36 @@ const LANG_KEY = "jan_sahayak_lang";
 const THEME_KEY = "jan_sahayak_theme";
 const STUDENT_SESSION_KEY = "jan_sahayak_student_session";
 const STUDENT_LAST_ACTIVE_KEY = "jan_sahayak_student_last_active";
+const NATIVE_TOKEN_KEY = "jan_sahayak_native_token";
 const STUDENT_IDLE_LIMIT_MS = 5 * 60 * 1000;
 const HEARTBEAT_INTERVAL_MS = 15000;
+
+function saveNativeToken(token) {
+  if (token) localStorage.setItem(NATIVE_TOKEN_KEY, token);
+}
+
+function clearNativeToken() {
+  localStorage.removeItem(NATIVE_TOKEN_KEY);
+}
+
+function getNativeToken() {
+  return localStorage.getItem(NATIVE_TOKEN_KEY) || "";
+}
+
+function apiFetch(endpoint, options = {}) {
+  const opts = { credentials: "include", ...options };
+  const headers = new Headers(opts.headers || {});
+  const tok = getNativeToken();
+  if (tok && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${tok}`);
+  }
+  opts.headers = headers;
+  return fetch(apiUrl(endpoint), opts);
+}
+
+window.saveNativeToken = saveNativeToken;
+window.clearNativeToken = clearNativeToken;
+window.apiFetch = apiFetch;
 
 let currentCase = null;
 let lastHeartbeatAt = 0;
@@ -29,8 +57,9 @@ async function performSilentStudentLogout() {
   autoLoggingOut = true;
   localStorage.removeItem(STUDENT_SESSION_KEY);
   localStorage.removeItem(STUDENT_LAST_ACTIVE_KEY);
+  clearNativeToken();
   try {
-    await fetch("/api/logout", { method: "POST" });
+    await apiFetch("/api/logout", { method: "POST" });
   } catch {}
   const path = window.location.pathname;
   if (path === "/apply" || path === "/scholarships" || path === "/student-login") {
@@ -43,7 +72,7 @@ async function performSilentStudentLogout() {
 async function verifyServerStudentSession() {
   if (!hasStudentSession()) return true;
   try {
-    const res = await fetch("/api/auth/me");
+    const res = await apiFetch("/api/auth/me");
     const data = await res.json();
     if (!data.authenticated || !data.user || data.user.role !== "student") {
       await performSilentStudentLogout();
@@ -77,7 +106,7 @@ function markStudentActivity() {
   localStorage.setItem(STUDENT_LAST_ACTIVE_KEY, String(now));
   if (now - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
     lastHeartbeatAt = now;
-    fetch("/api/student/heartbeat", { method: "POST" })
+    apiFetch("/api/student/heartbeat", { method: "POST" })
       .then((res) => {
         if (res.status === 401) performSilentStudentLogout();
       })
@@ -106,7 +135,7 @@ function initSilentStudentSessionMonitor() {
       const last = parseInt(localStorage.getItem(STUDENT_LAST_ACTIVE_KEY) || "0", 10);
       if (Date.now() - last < 30000 && Date.now() - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
         lastHeartbeatAt = Date.now();
-        fetch("/api/student/heartbeat", { method: "POST" })
+        apiFetch("/api/student/heartbeat", { method: "POST" })
           .then((res) => {
             if (res.status === 401) performSilentStudentLogout();
           })
@@ -267,7 +296,7 @@ async function postJson(endpoint, payload) {
     return null;
   }
   try {
-    const res = await fetch(apiUrl(endpoint), {
+    const res = await apiFetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -286,16 +315,6 @@ async function postJson(endpoint, payload) {
     }
     return data;
   } catch {
-    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
-      const currentBase = getApiBase();
-      const nextBase = prompt(
-        `Cannot reach backend (${currentBase}). Enter your server URL (e.g. https://your-app.vercel.app or http://192.168.x.x:1256):`,
-        currentBase
-      );
-      if (nextBase && /^https?:\/\//i.test(nextBase.trim())) {
-        localStorage.setItem(API_BASE_KEY, nextBase.trim().replace(/\/+$/, ""));
-      }
-    }
     if (isQueueableEndpoint(endpoint)) {
       await enqueueOfflineItem(endpoint, payload);
       alert(tr("common_network_dropped"));
@@ -314,7 +333,7 @@ async function autoSyncOfflineQueue() {
   let last = null;
   for (const item of idbItems) {
     try {
-      const res = await fetch(apiUrl(item.endpoint), {
+      const res = await apiFetch(item.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(item.payload),
@@ -329,7 +348,7 @@ async function autoSyncOfflineQueue() {
     const remaining = [];
     for (const item of lsItems) {
       try {
-        const res = await fetch(apiUrl(item.endpoint), {
+        const res = await apiFetch(item.endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item.payload),
@@ -514,7 +533,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!currentCase || !document.getElementById("result-area")) return;
     const lang = (ev && ev.detail && ev.detail.lang) || getSelectedLanguage();
     try {
-      const res = await fetch(apiUrl(`/api/cases/${encodeURIComponent(currentCase.tracking_id)}?lang=${encodeURIComponent(lang)}`));
+      const res = await apiFetch(`/api/cases/${encodeURIComponent(currentCase.tracking_id)}?lang=${encodeURIComponent(lang)}`);
       if (res.ok) {
         const fresh = await res.json();
         renderCase(fresh);
@@ -567,7 +586,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const badge = document.getElementById("notif-count");
     if (!badge) return;
     try {
-      const res = await fetch("/api/alerts");
+      const res = await apiFetch("/api/alerts");
       if (res.ok) {
         const d = await res.json();
         badge.textContent = String((d.alerts || []).length);

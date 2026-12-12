@@ -163,7 +163,7 @@
 
     async function showCurrentSession() {
       try {
-        const authRes = await fetch("/api/auth/me");
+        const authRes = await apiFetch("/api/auth/me");
         const authData = await authRes.json();
         if (!authData.authenticated || !authData.user || authData.user.role !== "student") {
           localStorage.removeItem(SESSION_KEY);
@@ -188,7 +188,8 @@
       showCurrentSession();
 
       document.getElementById("logout-btn").addEventListener("click", async () => {
-        await fetch("/api/logout", { method: "POST" });
+        await apiFetch("/api/logout", { method: "POST" });
+        clearNativeToken();
         localStorage.removeItem(SESSION_KEY);
         localStorage.removeItem("jan_sahayak_student_last_active");
         document.getElementById("existing-session").classList.add("hidden");
@@ -205,7 +206,7 @@
         e.preventDefault();
         const err = document.getElementById("login-err");
         err.classList.add("hidden");
-        const res = await fetch("/api/student/login", {
+        const res = await apiFetch("/api/student/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -220,6 +221,7 @@
           return;
         }
         saveStudentSession(data);
+        saveNativeToken(data.token);
         window.location.href = "./schemes.html";
       });
 
@@ -227,7 +229,7 @@
         e.preventDefault();
         const err = document.getElementById("reg-err");
         err.classList.add("hidden");
-        const res = await fetch("/api/student/register", {
+        const res = await apiFetch("/api/student/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -243,6 +245,7 @@
           return;
         }
         saveStudentSession(data);
+        saveNativeToken(data.token);
         document.getElementById("new-id-banner").classList.remove("hidden");
         document.getElementById("issued-uid").textContent = data.account.unique_id;
         showCurrentSession();
@@ -277,7 +280,7 @@
           err.classList.remove("hidden");
           return;
         }
-        const res = await fetch("/api/student/forgot-password/verify", {
+        const res = await apiFetch("/api/student/forgot-password/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ identifier: ident }),
@@ -304,7 +307,7 @@
           err.classList.remove("hidden");
           return;
         }
-        const res = await fetch("/api/student/forgot-password/reset", {
+        const res = await apiFetch("/api/student/forgot-password/reset", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
