@@ -168,7 +168,7 @@ function getApiBase() {
   const saved = (localStorage.getItem(API_BASE_KEY) || "").trim().replace(/\/+$/, "");
   if (saved) return saved;
   if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
-    return "http://10.0.2.2:5012";
+    return "https://jansahayak-nine.vercel.app";
   }
   return "";
 }
