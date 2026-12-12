@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="title_schemes">Existing Scholarships — Jan Sahayak</title>
+  <link rel="icon" type="image/png" href="/static/logo.png" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <div class="brand-mark"><img src="/static/logo.png" alt="Jan Sahayak logo" /></div>
+      <div>
+        <h1 data-i18n="brand_name">Jan Sahayak</h1>
+        <p class="subtitle" data-i18n="sub_schemes">Existing Scholarship Catalog (Caste, Exam &amp; Income-Merit)</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="/" class="back-btn" data-i18n="back_home">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="student-auth-bar" class="card session-banner hidden" style="margin-top:0; margin-bottom:14px;">
+      <div class="result-header">
+        <div>
+          <strong><span data-i18n="schemes_student_label">Student:</span> <span id="bar-name"></span></strong> &middot;
+          <span data-i18n="schemes_uid_label">14-Digit Unique ID:</span> <strong id="bar-uid"></strong>
+        </div>
+        <a href="/student-login" class="btn small" data-i18n="schemes_switch_btn">Switch / Account</a>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <div>
+        <h2><span data-i18n="schemes_heading">Existing Active Scholarships</span> (<span id="scheme-count">0</span>)</h2>
+        <p class="muted" data-i18n-html="schemes_desc_html">Select a category below to explore requirements, then click <strong>Apply / Verify</strong> to open the dedicated verification page with scheme-specific document checks.</p>
+      </div>
+      <a href="/apply" class="btn primary small" data-i18n="schemes_general_btn">General Eligibility Check &rarr;</a>
+    </div>
+
+    <div class="presets">
+      <button type="button" class="filter-btn active" data-filter="ALL" data-i18n="filter_all">All Scholarships (12)</button>
+      <button type="button" class="filter-btn" data-filter="SC/ST" data-i18n="filter_scst">SC/ST (3)</button>
+      <button type="button" class="filter-btn" data-filter="SC/ST/OBC" data-i18n="filter_scstobc">SC/ST/OBC (3)</button>
+      <button type="button" class="filter-btn" data-filter="Exam-Based" data-i18n="filter_exam">Exam-Based (3)</button>
+      <button type="button" class="filter-btn" data-filter="Income & Merit" data-i18n="filter_income">Income &amp; Merit (3)</button>
+    </div>
+
+    <div id="catalog-grid" class="scheme-grid"></div>
+  </main>
+
+  <script src="/static/i18n.js"></script>
+  <script src="/static/common.js"></script>
+  <script>
+    let allScholarships = [];
+    let currentFilter = "ALL";
+
+    function formatDocName(key) {
+      const map = {
+        birth_cert: t("doc_birth_cert"),
+        caste_cert: t("doc_caste_cert"),
+        education_10th: t("doc_education_10th"),
+        education_12th: t("doc_education_12th"),
+      };
+      return map[key] || key;
+    }
+
+    function renderCatalog(filterType) {
+      currentFilter = filterType;
+      const grid = document.getElementById("catalog-grid");
+      grid.innerHTML = "";
+      const list = filterType === "ALL" ? allScholarships : allScholarships.filter((s) => s.scheme_type === filterType);
+      document.getElementById("scheme-count").textContent = String(list.length);
+
+      list.forEach((s) => {
+        const card = document.createElement("div");
+        card.className = "scheme-card";
+        const ts = window.translateScholarship ? window.translateScholarship(s) : s;
+        const docs = (s.rules.required_docs || []).map(formatDocName).join(", ");
+        const examText = s.rules.min_exam_score > 0
+          ? `${ts.exam_name} (≥ ${s.rules.min_exam_score}%)`
+          : t("scheme_no_exam");
+        card.innerHTML = `
+          <div>
+            <span class="badge">${escapeHtml(ts.scheme_type)}</span>
+            <h4 style="margin:8px 0 4px;">${escapeHtml(ts.name)}</h4>
+            <p class="muted">${escapeHtml(ts.description)}</p>
+          </div>
+          <div class="scheme-meta">
+            <span><strong>${escapeHtml(t("scheme_castes"))}</strong> ${escapeHtml(s.rules.allowed_categories.join(", "))}</span>
+            <span><strong>${escapeHtml(t("scheme_education"))}</strong> ${escapeHtml(s.rules.min_education || "10th")}+ &middot; <strong>${escapeHtml(t("scheme_max_income"))}</strong> ₹${escapeHtml(Number(s.rules.max_income).toLocaleString())}</span>
+            <span><strong>${escapeHtml(t("scheme_exam"))}</strong> ${escapeHtml(examText)}</span>
+            <span><strong>${escapeHtml(t("scheme_req_docs"))}</strong> ${escapeHtml(docs)}</span>
+            <span><strong>${escapeHtml(t("scheme_deadline"))}</strong> ${escapeHtml(s.deadline)}</span>
+          </div>
+          <div class="actions" style="margin-top:4px;">
+            <a href="/apply?scheme=${encodeURIComponent(s.scholarship_id)}" class="btn small primary">${escapeHtml(t("scheme_apply_btn"))}</a>
+            <button type="button" class="btn small watch-btn">${escapeHtml(t("scheme_watch_btn"))}</button>
+          </div>
+        `;
+        card.querySelector(".watch-btn").addEventListener("click", async () => {
+          const sid = prompt(t("scheme_watch_prompt"), "STU-1001");
+          if (!sid) return;
+          await postJson("/api/watchlists", {
+            subscriber_id: sid.trim(),
+            subscriber_type: "student",
+            target_type: "scholarship",
+            target_id: s.scholarship_id,
+            channel: "sms",
+            language: getSelectedLanguage(),
+            consent_granted: true,
+          });
+          alert(t("scheme_watch_added", { name: s.name, sid: sid.trim() }));
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const sess = JSON.parse(localStorage.getItem("jan_sahayak_student_session") || "null");
+        if (sess && sess.account) {
+          document.getElementById("student-auth-bar").classList.remove("hidden");
+          document.getElementById("bar-name").textContent = sess.account.full_name;
+          document.getElementById("bar-uid").textContent = sess.account.unique_id;
+        }
+      } catch {}
+
+      const res = await fetch("/api/scholarships");
+      const data = await res.json();
+      allScholarships = data.scholarships;
+      renderCatalog("ALL");
+
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderCatalog(btn.dataset.filter);
+        });
+      });
+
+      window.addEventListener("languageChanged", () => {
+        if (allScholarships.length) renderCatalog(currentFilter);
+      });
+    });
+  </script>
+</body>
+</html>

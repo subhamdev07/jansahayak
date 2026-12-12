@@ -1,0 +1,16 @@
+{
+  "name": "Jan Sahayak",
+  "short_name": "JanSahayak",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6eee6",
+  "theme_color": "#1a2433",
+  "icons": [
+    {
+      "src": "/static/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "description": "Multilingual Governance, Scholarship Verification & Public Complaint Assistant"
+}

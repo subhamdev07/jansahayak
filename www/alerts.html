@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="title_alerts">Automatic Notifications &amp; Timely Alerts — Jan Sahayak</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="./index.html" class="brand">
+      <div class="brand-mark"><img src="./logo.png" alt="Jan Sahayak logo" /></div>
+      <div>
+        <h1 data-i18n="brand_name">Jan Sahayak</h1>
+        <p class="subtitle" data-i18n="sub_alerts">Automatic Student &amp; Citizen Notifications</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <a href="./alerts.html" class="notif-pill"><span data-i18n="notif_label">Notifications</span> (<span id="notif-count">0</span>)</a>
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="./index.html" class="back-btn" data-i18n="back_home">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="alerts_heading">Automatic Notification Feed</h2>
+        <p class="muted" data-i18n-html="alerts_desc_html"><span class="live-dot"></span>Shows automatic notifications for your signed-in student account or submitted cases.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="alerts_card_title">Live Notifications &amp; Active Subscriptions</h3>
+      <div id="alerts-board" class="queue-list"></div>
+    </div>
+  </main>
+
+  <script src="./i18n.js"></script>
+  <script src="./common.js"></script>
+  <script>
+    async function loadAlertsBoard() {
+      const res = await fetch("/api/alerts");
+      const data = await res.json();
+      const board = document.getElementById("alerts-board");
+      board.innerHTML = "";
+      if (!data.watchlists.length && !data.alerts.length) {
+        board.innerHTML = `<p class='muted'>${escapeHtml(t("alerts_empty"))}</p>`;
+        return;
+      }
+      data.alerts.forEach((a) => {
+        const div = document.createElement("div");
+        div.className = "plain-msg";
+        div.textContent = `[${a.sent_at.slice(0, 19)}] ${a.subscriber_id} (${a.subscriber_type}) — ${a.message}`;
+        board.appendChild(div);
+      });
+      data.watchlists.forEach((w) => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+          <strong>${escapeHtml(w.subscriber_id)} (${escapeHtml(w.subscriber_type)})</strong> &rarr; ${escapeHtml(w.target_type)}: ${escapeHtml(w.target_id)} [${escapeHtml(w.channel)}]
+          ${w.opted_out ? `<span class='badge REJECTED'>${escapeHtml(t("alerts_opted_out"))}</span>` : `<button class='btn small danger' style='margin-left:8px;'>${escapeHtml(t("alerts_opt_out_btn"))}</button>`}
+        `;
+        const btn = div.querySelector("button");
+        if (btn) {
+          btn.addEventListener("click", async () => {
+            await fetch(`/api/watchlists/${w.watchlist_id}/opt-out`, { method: "POST" });
+            loadAlertsBoard();
+          });
+        }
+        board.appendChild(div);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadAlertsBoard();
+      setInterval(loadAlertsBoard, 5000);
+      window.addEventListener("languageChanged", loadAlertsBoard);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="title_desk">SMS &amp; CSC Assisted Desk — Jan Sahayak</title>
+  <link rel="icon" type="image/png" href="/static/logo.png" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">
+      <div class="brand-mark"><img src="/static/logo.png" alt="Jan Sahayak logo" /></div>
+      <div>
+        <h1 data-i18n="brand_name">Jan Sahayak</h1>
+        <p class="subtitle" data-i18n="sub_desk">Basic-Phone SMS &amp; Assisted CSC Service Desk</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="/" class="back-btn" data-i18n="back_home">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="desk_heading">SMS / USSD &amp; CSC Assisted Desk</h2>
+        <p class="muted" data-i18n="desk_desc">Serve citizens on basic feature phones or through a Gram Panchayat / CSC facilitator.</p>
+      </div>
+    </div>
+
+    <div class="desk-grid">
+      <div class="card">
+        <h3 data-i18n="desk_sms_title">Basic-Phone SMS / USSD Gateway</h3>
+        <div class="presets">
+          <button type="button" class="sms-chip" data-msg="HELP">HELP</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT">CHECK STU-1001</button>
+          <button type="button" class="sms-chip" data-msg="CHECK STU-1005 Harihar Majhi CONSENT">CHECK STU-1005</button>
+        </div>
+        <form id="sms-form" style="margin-top:10px;">
+          <label><span data-i18n="desk_sms_cmd_label">SMS Command</span> <input type="text" id="sms-input" value="CHECK STU-1001 Ramesh Kumar Mohanty CONSENT" required /></label>
+          <div class="actions"><button type="submit" class="btn primary" data-i18n="desk_sms_send_btn">Send SMS</button></div>
+        </form>
+        <pre id="sms-reply" class="sms-screen" data-i18n="desk_sms_ready">Ready for SMS command...</pre>
+      </div>
+
+      <form id="assisted-form" class="card">
+        <h3 data-i18n="desk_csc_title">CSC / Panchayat Assisted Mode</h3>
+        <label><span data-i18n="desk_csc_op_label">Operator ID (Required)</span> <input type="text" id="a-operator" value="CSC-KHD-04" required /></label>
+        <label style="margin-top:10px;"><span data-i18n="desk_csc_stu_label">Student ID</span> <input type="text" id="a-id" value="STU-1002" required /></label>
+        <label style="margin-top:10px;"><span data-i18n="desk_csc_name_label">Citizen Full Name</span> <input type="text" id="a-name" value="Sita Devi Panda" required /></label>
+        <label class="consent-box">
+          <input type="checkbox" id="a-consent" checked />
+          <span data-i18n="desk_csc_consent">Citizen gave explicit verbal/OTP consent in person.</span>
+        </label>
+        <div class="actions"><button type="submit" class="btn primary" data-i18n="desk_csc_submit_btn">Submit Assisted Verification</button></div>
+      </form>
+    </div>
+
+    <section id="result-area" class="card hidden">
+      <div class="result-header">
+        <div>
+          <span class="label" data-i18n="res_tracking_id">Tracking ID:</span>
+          <strong id="res-tracking"></strong>
+          <span id="res-type" class="badge"></span>
+          <span id="res-replay" class="badge replay hidden" data-i18n="res_replay">Idempotent Replay</span>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <span id="res-state" class="badge"></span>
+        </div>
+      </div>
+      <div id="res-stepper" class="stepper"></div>
+      <p id="res-message" class="plain-msg"></p>
+      <div id="res-extra"></div>
+      <h3 data-i18n="res_audit_title">Case Audit Trail</h3>
+      <table class="audit-table">
+        <thead><tr><th data-i18n="th_time_utc">Time (UTC)</th><th data-i18n="th_actor">Actor</th><th data-i18n="th_transition">Transition</th><th data-i18n="th_reason">Reason</th></tr></thead>
+        <tbody id="res-audit"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/i18n.js"></script>
+  <script src="/static/common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".sms-chip").forEach((c) => {
+        c.addEventListener("click", () => { document.getElementById("sms-input").value = c.dataset.msg; });
+      });
+
+      document.getElementById("sms-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = await postJson("/api/sms", {
+          message: document.getElementById("sms-input").value,
+          language: getSelectedLanguage(),
+        });
+        if (!data) return;
+        document.getElementById("sms-reply").textContent = data.reply;
+        if (data.case) renderCase(data.case);
+      });
+
+      document.getElementById("assisted-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = await postJson("/api/verifications", {
+          student_id: document.getElementById("a-id").value,
+          applicant_name: document.getElementById("a-name").value,
+          language: getSelectedLanguage(),
+          channel: "assisted",
+          operator_id: document.getElementById("a-operator").value,
+          consent_granted: document.getElementById("a-consent").checked,
+          idempotency_key: `csc-${Date.now()}`,
+        });
+        if (data) renderCase(data);
+      });
+    });
+  </script>
+</body>
+</html>

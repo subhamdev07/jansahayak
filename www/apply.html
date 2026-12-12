@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="title_apply">Verify Documents &amp; Apply — Jan Sahayak</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="./index.html" class="brand">
+      <div class="brand-mark"><img src="./logo.png" alt="Jan Sahayak logo" /></div>
+      <div>
+        <h1 data-i18n="brand_name">Jan Sahayak</h1>
+        <p class="subtitle" data-i18n="sub_apply">Step-by-Step Document Verification &amp; Scholarship Application</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="./index.html" class="back-btn" data-i18n="back_home">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="apply-auth-gate" class="rect-card hidden" style="max-width:520px; margin:28px auto;">
+      <h2 data-i18n="apply_gate_title">Student Login Required</h2>
+      <p class="muted" style="margin-bottom:14px;" data-i18n="apply_gate_desc">For your data security, only an actively logged-in student can verify certificates or apply for scholarships. Sessions automatically sign out after 5 minutes of inactivity.</p>
+      <div class="actions">
+        <a href="./login.html" class="btn primary" data-i18n="apply_gate_login_btn">Go to Student Login &rarr;</a>
+        <a href="./schemes.html" class="btn" data-i18n="apply_gate_browse_btn">Browse Scholarships</a>
+      </div>
+    </div>
+
+    <div id="apply-form-workspace">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="apply_heading">Verify Each Document Before Submitting</h2>
+        <p class="muted" data-i18n-html="apply_desc_html">Enter only the code (or Roll No + Passing Year) in each box. When valid, details auto-fetch from the government registry. Click any <strong>&#10003; Verified</strong> button anytime to re-verify and refresh data from the database.</p>
+      </div>
+      <a href="./schemes.html" class="btn small" data-i18n="apply_back_schemes">&larr; Back to Scholarships</a>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="apply_sel_title">Scholarship Selection</h3>
+      <div class="grid">
+        <label>
+          <span data-i18n="apply_sel_scheme">Selected Scholarship</span>
+          <select id="a-scheme">
+            <option value="" data-i18n="apply_sel_all">All Matching Scholarships</option>
+          </select>
+        </label>
+        <label>
+          <span data-i18n="apply_sel_app_title">Application Title</span>
+          <input type="text" id="a-app-name" value="2026 Scholarship Application" required />
+        </label>
+      </div>
+      <p id="banner-desc" class="muted" style="margin-top:8px;"></p>
+      <div class="presets" style="margin-top:10px;">
+        <span class="preset-label" data-i18n="apply_autofill_all_label">Quick Demo Auto-Fill All:</span>
+        <button type="button" class="chip demo-fill-all-btn" data-stu="1001">Ramesh (1001)</button>
+        <button type="button" class="chip demo-fill-all-btn" data-stu="1002">Sita (1002)</button>
+        <button type="button" class="chip demo-fill-all-btn" data-stu="1005">Harihar (1005)</button>
+        <button type="button" class="chip demo-fill-all-btn" data-stu="6644">Subham (6644)</button>
+      </div>
+    </div>
+
+    <div id="box-identity" class="card">
+      <div class="result-header">
+        <h3 data-i18n="apply_box1_title">1. Aadhaar / Student Identity Verification</h3>
+        <span id="status-identity" class="badge almost_eligible" data-i18n="status_pending">Pending</span>
+      </div>
+      <div class="verify-row" style="margin-top:10px;">
+        <label>
+          <span data-i18n="apply_id_label">14-Digit Unique ID or 12-Digit Aadhaar</span>
+          <input type="text" id="in-identity" placeholder="Enter 14-digit Unique ID or Aadhaar" data-i18n-placeholder="apply_id_ph" />
+        </label>
+        <div>
+          <button type="button" id="btn-identity" class="btn primary" data-i18n="apply_btn_identity">Verify Identity</button>
+        </div>
+      </div>
+      <div id="err-identity" class="plain-msg error-msg hidden"></div>
+      <div class="grid" style="margin-top:10px;">
+        <label><span data-i18n="apply_out_name">Student Full Name</span> <input type="text" id="out-name" readonly placeholder="Auto-fetched after verification" data-i18n-placeholder="apply_ph_autofetch_ver" /></label>
+        <label><span data-i18n="apply_out_aadhaar">Masked Aadhaar</span> <input type="text" id="out-aadhaar" readonly placeholder="Auto-fetched after verification" data-i18n-placeholder="apply_ph_autofetch_ver" /></label>
+        <label><span data-i18n="apply_out_pid">Parent ID</span> <input type="text" id="out-parent-id" readonly placeholder="Auto-fetched after verification" data-i18n-placeholder="apply_ph_autofetch_ver" /></label>
+        <label><span data-i18n="apply_out_pname">Parent Name (Father/Mother)</span> <input type="text" id="out-parent-name" readonly placeholder="Auto-fetched after verification" data-i18n-placeholder="apply_ph_autofetch_ver" /></label>
+      </div>
+    </div>
+
+    <div id="box-birth" class="card">
+      <div class="result-header">
+        <h3 data-i18n="apply_box2_title">2. Birth Certificate Details</h3>
+        <span id="status-birth" class="badge almost_eligible" data-i18n="status_pending">Pending</span>
+      </div>
+      <div class="verify-row" style="margin-top:10px;">
+        <label>
+          <span data-i18n="apply_birth_label">Birth Certificate Code</span>
+          <input type="text" id="in-birth" placeholder="Enter Birth Certificate Code" data-i18n-placeholder="apply_birth_ph" />
+        </label>
+        <div>
+          <button type="button" id="btn-birth" class="btn primary" data-i18n="apply_btn_birth">Verify Birth Certificate</button>
+        </div>
+      </div>
+      <div class="presets" style="margin-top:8px;">
+        <span class="preset-label" data-i18n="apply_demo_fill">Demo:</span>
+        <button type="button" class="chip demo-cert-btn" data-target="in-birth" data-box="birth" data-val="BC-OD-2007-1001">Ramesh (BC-OD-2007-1001)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-birth" data-box="birth" data-val="BC-OD-2007-1002">Sita (BC-OD-2007-1002)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-birth" data-box="birth" data-val="BC-OD-2009-1005">Harihar (BC-OD-2009-1005)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-birth" data-box="birth" data-val="BC-OD-2007-6644">Subham (BC-OD-2007-6644)</button>
+      </div>
+      <div id="err-birth" class="plain-msg error-msg hidden"></div>
+      <div class="grid" style="margin-top:10px;">
+        <label><span data-i18n="apply_out_bname">Name</span> <input type="text" id="out-birth-name" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_dob">Date of Birth</span> <input type="text" id="out-birth-dob" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_father">Father's Name</span> <input type="text" id="out-birth-father" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_mother">Mother's Name</span> <input type="text" id="out-birth-mother" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+      </div>
+    </div>
+
+    <div id="box-caste" class="card">
+      <div class="result-header">
+        <h3 data-i18n="apply_box3_title">3. Caste Certificate Details</h3>
+        <span id="status-caste" class="badge almost_eligible" data-i18n="status_pending">Pending</span>
+      </div>
+      <div class="verify-row" style="margin-top:10px;">
+        <label>
+          <span data-i18n="apply_caste_label">Caste Certificate Code</span>
+          <input type="text" id="in-caste" placeholder="Enter Caste Certificate Code" data-i18n-placeholder="apply_caste_ph" />
+        </label>
+        <div>
+          <button type="button" id="btn-caste" class="btn primary" data-i18n="apply_btn_caste">Verify Caste Certificate</button>
+        </div>
+      </div>
+      <div class="presets" style="margin-top:8px;">
+        <span class="preset-label" data-i18n="apply_demo_fill">Demo:</span>
+        <button type="button" class="chip demo-cert-btn" data-target="in-caste" data-box="caste" data-val="CC-OD-2024-1001">Ramesh OBC (CC-OD-2024-1001)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-caste" data-box="caste" data-val="CC-OD-2024-1002">Sita SC (CC-OD-2024-1002)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-caste" data-box="caste" data-val="CC-OD-2024-1005">Harihar ST (CC-OD-2024-1005)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-caste" data-box="caste" data-val="CC-OD-2024-6644">Subham OBC (CC-OD-2024-6644)</button>
+      </div>
+      <div id="err-caste" class="plain-msg error-msg hidden"></div>
+      <div class="grid" style="margin-top:10px;">
+        <label><span data-i18n="apply_out_cname">Name on Certificate</span> <input type="text" id="out-caste-name" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_cat">Category</span> <input type="text" id="out-caste-cat" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_dist">District</span> <input type="text" id="out-caste-dist" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_auth">Issuing Authority</span> <input type="text" id="out-caste-auth" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+      </div>
+    </div>
+
+    <div id="box-10th" class="card">
+      <div class="result-header">
+        <h3 data-i18n="apply_box4_title">4. Class 10th Education Details</h3>
+        <span id="status-10th" class="badge almost_eligible" data-i18n="status_pending">Pending</span>
+      </div>
+      <div class="verify-row" style="margin-top:10px;">
+        <label><span data-i18n="apply_10_roll">10th Roll Number (Required)</span> <input type="text" id="in-10th-roll" placeholder="Enter 10th Roll No" data-i18n-placeholder="apply_10_roll_ph" required /></label>
+        <label><span data-i18n="apply_10_year">10th Passing Year (Required)</span> <input type="number" id="in-10th-year" placeholder="e.g. 2023" data-i18n-placeholder="apply_10_year_ph" min="1990" max="2030" required /></label>
+        <div>
+          <button type="button" id="btn-10th" class="btn primary" data-i18n="apply_btn_10th">Verify Class 10th</button>
+        </div>
+      </div>
+      <div class="presets" style="margin-top:8px;">
+        <span class="preset-label" data-i18n="apply_demo_fill">Demo:</span>
+        <button type="button" class="chip demo-edu-btn" data-roll-id="in-10th-roll" data-year-id="in-10th-year" data-box="10th" data-roll="10OD231001" data-year="2023">Ramesh (10OD231001 / 2023)</button>
+        <button type="button" class="chip demo-edu-btn" data-roll-id="in-10th-roll" data-year-id="in-10th-year" data-box="10th" data-roll="10OD231002" data-year="2023">Sita (10OD231002 / 2023)</button>
+        <button type="button" class="chip demo-edu-btn" data-roll-id="in-10th-roll" data-year-id="in-10th-year" data-box="10th" data-roll="10OD251005" data-year="2025">Harihar (10OD251005 / 2025)</button>
+        <button type="button" class="chip demo-edu-btn" data-roll-id="in-10th-roll" data-year-id="in-10th-year" data-box="10th" data-roll="10OD236644" data-year="2023">Subham (10OD236644 / 2023)</button>
+      </div>
+      <div id="err-10th" class="plain-msg error-msg hidden"></div>
+      <div class="grid" style="margin-top:10px;">
+        <label><span data-i18n="apply_out_name">Student Name</span> <input type="text" id="out-10th-name" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_board">Board</span> <input type="text" id="out-10th-board" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_year">Passing Year</span> <input type="text" id="out-10th-year" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_pct">Percentage (%)</span> <input type="text" id="out-10th-pct" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_school">School Name</span> <input type="text" id="out-10th-school" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+      </div>
+    </div>
+
+    <div id="box-12th" class="card">
+      <div class="result-header">
+        <h3 data-i18n="apply_box5_title">5. Class 12th Education System Details</h3>
+        <span id="status-12th" class="badge almost_eligible" data-i18n="status_pending">Pending</span>
+      </div>
+      <div class="verify-row" style="margin-top:10px;">
+        <label><span data-i18n="apply_12_roll">12th Roll Number (Required)</span> <input type="text" id="in-12th-roll" placeholder="Enter 12th Roll No" data-i18n-placeholder="apply_12_roll_ph" required /></label>
+        <label><span data-i18n="apply_12_year">12th Passing Year (Required)</span> <input type="number" id="in-12th-year" placeholder="e.g. 2025" data-i18n-placeholder="apply_12_year_ph" min="1990" max="2030" required /></label>
+        <div>
+          <button type="button" id="btn-12th" class="btn primary" data-i18n="apply_btn_12th">Verify Class 12th</button>
+        </div>
+      </div>
+      <div class="presets" style="margin-top:8px;">
+        <span class="preset-label" data-i18n="apply_demo_fill">Demo:</span>
+        <button type="button" class="chip demo-edu-btn" data-roll-id="in-12th-roll" data-year-id="in-12th-year" data-box="12th" data-roll="12OD251001" data-year="2025">Ramesh (12OD251001 / 2025)</button>
+        <button type="button" class="chip demo-edu-btn" data-roll-id="in-12th-roll" data-year-id="in-12th-year" data-box="12th" data-roll="12OD251002" data-year="2025">Sita (12OD251002 / 2025)</button>
+        <button type="button" class="chip demo-edu-btn" data-roll-id="in-12th-roll" data-year-id="in-12th-year" data-box="12th" data-roll="12OD256644" data-year="2025">Subham (12OD256644 / 2025)</button>
+      </div>
+      <div id="err-12th" class="plain-msg error-msg hidden"></div>
+      <div class="grid" style="margin-top:10px;">
+        <label><span data-i18n="apply_out_name">Student Name</span> <input type="text" id="out-12th-name" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_board">Board</span> <input type="text" id="out-12th-board" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_year">Passing Year</span> <input type="text" id="out-12th-year" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_pct">Percentage (%)</span> <input type="text" id="out-12th-pct" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_stream">Stream</span> <input type="text" id="out-12th-stream" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_college">College Name</span> <input type="text" id="out-12th-college" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+      </div>
+    </div>
+
+    <div id="box-income" class="card">
+      <div class="result-header">
+        <h3 data-i18n="apply_box6_title">6. Parent's Income Certificate Details</h3>
+        <span id="status-income" class="badge almost_eligible" data-i18n="status_pending">Pending</span>
+      </div>
+      <div class="verify-row" style="margin-top:10px;">
+        <label>
+          <span data-i18n="apply_inc_label">Parent's Income Certificate Code</span>
+          <input type="text" id="in-income" placeholder="Enter Parent's Income Certificate Code" data-i18n-placeholder="apply_inc_ph" />
+        </label>
+        <div>
+          <button type="button" id="btn-income" class="btn primary" data-i18n="apply_btn_income">Verify Income Certificate</button>
+        </div>
+      </div>
+      <div class="presets" style="margin-top:8px;">
+        <span class="preset-label" data-i18n="apply_demo_fill">Demo:</span>
+        <button type="button" class="chip demo-cert-btn" data-target="in-income" data-box="income" data-val="INC-OD-2025-1001">Ramesh (INC-OD-2025-1001)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-income" data-box="income" data-val="INC-OD-2025-1002">Sita (INC-OD-2025-1002)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-income" data-box="income" data-val="INC-OD-2025-1005">Harihar (INC-OD-2025-1005)</button>
+        <button type="button" class="chip demo-cert-btn" data-target="in-income" data-box="income" data-val="INC-OD-2025-6644">Subham (INC-OD-2025-6644)</button>
+      </div>
+      <div id="err-income" class="plain-msg error-msg hidden"></div>
+      <div class="grid" style="margin-top:10px;">
+        <label><span data-i18n="apply_out_pid">Parent ID</span> <input type="text" id="out-inc-pid" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_pname">Parent Name (Father/Mother)</span> <input type="text" id="out-inc-name" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_inc_amt">Annual Family Income (₹)</span> <input type="text" id="out-inc-amt" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_dist">District</span> <input type="text" id="out-inc-dist" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+        <label><span data-i18n="apply_out_valid_until">Valid Until</span> <input type="text" id="out-inc-valid" readonly placeholder="Auto-fetched" data-i18n-placeholder="apply_ph_autofetch" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 data-i18n="apply_final_title">Final Submission Gate</h3>
+      <p id="submit-guard-msg" class="plain-msg" data-i18n="apply_guard_init">Verify all required document boxes above to unlock submission.</p>
+
+      <details class="advanced-box">
+        <summary data-i18n="apply_net_summary">Network &amp; Exception Options</summary>
+        <div class="grid" style="margin-top:10px;">
+          <label>
+            <span data-i18n="apply_conn_mode">Connection Mode</span>
+            <select id="a-sim">
+              <option value="auto" data-i18n="apply_conn_normal">Normal Submission</option>
+              <option value="timeout" data-i18n="apply_conn_timeout">Simulate Network Timeout</option>
+              <option value="low_confidence" data-i18n="apply_conn_lowconf">Simulate Low Confidence</option>
+            </select>
+          </label>
+        </div>
+      </details>
+
+      <label class="consent-box">
+        <input type="checkbox" id="a-consent" checked />
+        <span data-i18n-html="apply_consent_html"><strong>Privacy &amp; Consent:</strong> Submit my verified document records for final scholarship rule evaluation.</span>
+      </label>
+
+      <div class="actions">
+        <button type="button" id="submit-final-btn" class="btn primary" disabled data-i18n="apply_submit_btn">Submit Verified Application</button>
+        <button type="button" id="escalate-mismatch-btn" class="btn hidden" data-i18n="apply_escalate_btn">Send Mismatch to Officer Review</button>
+      </div>
+    </div>
+
+    <section id="result-area" class="card hidden">
+      <div class="result-header">
+        <div>
+          <span class="label" data-i18n="res_tracking_id">Tracking ID:</span>
+          <strong id="res-tracking"></strong>
+          <span id="res-type" class="badge"></span>
+          <span id="res-replay" class="badge replay hidden" data-i18n="res_replay">Idempotent Replay</span>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <button type="button" id="download-report-btn" class="btn primary small" data-i18n="apply_download_report">Download Report (.doc)</button>
+          <span id="res-state" class="badge"></span>
+        </div>
+      </div>
+      <div id="report-prompt-card" class="plain-msg hidden" style="margin:10px 0 14px; border-left:4px solid var(--ok-ink); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <strong data-i18n="apply_report_prompt_title">Application Submitted! Do you want a Report (.doc) file?</strong>
+          <div class="muted" style="font-size:0.88rem; margin-top:2px;" data-i18n="apply_report_prompt_desc">Download a Word (.doc) report with all your submitted details, verified records, and the scholarship you applied for.</div>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <button type="button" id="report-prompt-yes" class="btn primary small" data-i18n="apply_report_yes">Yes, Download Report (.doc)</button>
+          <button type="button" id="report-prompt-no" class="btn small" data-i18n="apply_report_no">No, Thanks</button>
+        </div>
+      </div>
+      <div id="res-stepper" class="stepper"></div>
+      <p id="res-message" class="plain-msg"></p>
+      <div id="res-extra"></div>
+      <div class="actions">
+        <button type="button" id="res-retry-btn" class="btn" data-i18n="res_retry">Retry Pending Verification</button>
+        <button type="button" id="res-withdraw-btn" class="btn danger" data-i18n="res_withdraw">Withdraw Consent</button>
+      </div>
+      <h3 data-i18n="res_audit_title">Case Audit Trail</h3>
+      <table class="audit-table">
+        <thead><tr><th data-i18n="th_time_utc">Time (UTC)</th><th data-i18n="th_actor">Actor</th><th data-i18n="th_transition">Transition</th><th data-i18n="th_reason">Reason</th></tr></thead>
+        <tbody id="res-audit"></tbody>
+      </table>
+    </section>
+    </div>
+  </main>
+
+  <script src="./i18n.js"></script>
+  <script src="./common.js"></script>
+  <script>
+    let allScholarships = [];
+    let requiredBoxes = ["identity", "birth", "caste", "10th", "12th", "income"];
+    let applicationSubmitted = false;
+    const verified = {
+      identity: null,
+      birth: null,
+      caste: null,
+      "10th": null,
+      "12th": null,
+      income: null,
+    };
+    const defaultBtnKeys = {
+      "btn-identity": "apply_btn_identity",
+      "btn-birth": "apply_btn_birth",
+      "btn-caste": "apply_btn_caste",
+      "btn-10th": "apply_btn_10th",
+      "btn-12th": "apply_btn_12th",
+      "btn-income": "apply_btn_income",
+    };
+    const boxBtnMap = {
+      identity: "btn-identity",
+      birth: "btn-birth",
+      caste: "btn-caste",
+      "10th": "btn-10th",
+      "12th": "btn-12th",
+      income: "btn-income",
+    };
+    const boxErrors = {
+      identity: false,
+      birth: false,
+      caste: false,
+      "10th": false,
+      "12th": false,
+      income: false,
+    };
+    let hasAnyMismatch = false;
+
+    function markButtonAsReverifiable(btnId, labelText) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.disabled = false;
+      btn.classList.remove("btn-verified-locked");
+      btn.classList.add("btn-reverify");
+      btn.title = t("apply_reverify_title");
+      btn.textContent = labelText || t("apply_verified_btn");
+    }
+
+    function lockButtonAsSubmitted(btnId, labelText) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.disabled = true;
+      btn.classList.remove("btn-reverify");
+      btn.classList.add("btn-verified-locked");
+      btn.removeAttribute("title");
+      btn.textContent = labelText || t("apply_submitted_btn");
+    }
+
+    function unlockVerifyButton(btnId) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.classList.remove("btn-verified-locked", "btn-reverify");
+      btn.disabled = false;
+      btn.removeAttribute("title");
+      if (defaultBtnKeys[btnId]) btn.textContent = t(defaultBtnKeys[btnId]);
+    }
+
+    function setBoxState(key, ok, errorMsg, matchScore = null) {
+      const badge = document.getElementById(`status-${key}`);
+      const errBox = document.getElementById(`err-${key}`);
+      const btnId = boxBtnMap[key];
+      const hasScore = matchScore !== null && matchScore !== undefined;
+      if (ok) {
+        badge.textContent = hasScore ? t("status_verified_score", { score: matchScore }) : t("status_verified");
+        badge.className = "badge eligible";
+        errBox.classList.add("hidden");
+        errBox.textContent = "";
+        boxErrors[key] = false;
+        if (btnId) markButtonAsReverifiable(btnId, t("apply_verified_btn"));
+      } else if (errorMsg) {
+        badge.textContent = hasScore ? t("status_mismatch_score", { score: matchScore }) : t("status_mismatch");
+        badge.className = "badge not_eligible";
+        errBox.classList.remove("hidden");
+        errBox.textContent = errorMsg;
+        boxErrors[key] = true;
+        if (btnId) unlockVerifyButton(btnId);
+      } else {
+        badge.textContent = t("status_pending");
+        badge.className = "badge almost_eligible";
+        errBox.classList.add("hidden");
+        errBox.textContent = "";
+        boxErrors[key] = false;
+        if (btnId) unlockVerifyButton(btnId);
+      }
+      hasAnyMismatch = Object.values(boxErrors).some(Boolean);
+      refreshSubmitGate();
+    }
+
+    function refreshSubmitGate() {
+      const missing = requiredBoxes.filter((k) => !verified[k]);
+      const consent = document.getElementById("a-consent").checked;
+      const btn = document.getElementById("submit-final-btn");
+      const guardMsg = document.getElementById("submit-guard-msg");
+      const escBtn = document.getElementById("escalate-mismatch-btn");
+
+      escBtn.classList.toggle("hidden", !hasAnyMismatch || applicationSubmitted);
+
+      if (applicationSubmitted) {
+        lockButtonAsSubmitted("submit-final-btn", t("apply_submitted_btn"));
+        guardMsg.textContent = t("apply_guard_submitted");
+        guardMsg.style.borderLeftColor = "var(--ok-ink)";
+        return;
+      }
+
+      if (missing.length === 0 && consent) {
+        btn.classList.remove("btn-verified-locked");
+        btn.disabled = false;
+        btn.textContent = t("apply_submit_btn");
+        guardMsg.textContent = t("apply_guard_ready");
+        guardMsg.style.borderLeftColor = "var(--ok-ink)";
+      } else {
+        btn.classList.remove("btn-verified-locked");
+        btn.disabled = true;
+        btn.textContent = t("apply_submit_btn");
+        const labels = {
+          identity: t("box_label_identity"),
+          birth: t("box_label_birth"),
+          caste: t("box_label_caste"),
+          "10th": t("box_label_10th"),
+          "12th": t("box_label_12th"),
+          income: t("box_label_income"),
+        };
+        const pendingNames = missing.map((m) => labels[m]).join(", ");
+        guardMsg.textContent = missing.length
+          ? t("apply_guard_locked", { list: pendingNames })
+          : t("apply_guard_consent");
+        guardMsg.style.borderLeftColor = "var(--primary)";
+      }
+    }
+
+    function populateSchemeSelect(selectedVal) {
+      const select = document.getElementById("a-scheme");
+      const currentVal = selectedVal !== undefined ? selectedVal : select.value;
+      select.innerHTML = `<option value="" data-i18n="apply_sel_all">${escapeHtml(t("apply_sel_all"))}</option>`;
+      allScholarships.forEach((s) => {
+        const ts = window.translateScholarship ? window.translateScholarship(s) : s;
+        const opt = document.createElement("option");
+        opt.value = s.scholarship_id;
+        opt.textContent = `${ts.name} (${ts.scheme_type})`;
+        select.appendChild(opt);
+      });
+      if (currentVal) select.value = currentVal;
+    }
+
+    function updateVisibleBoxes() {
+      const selectedId = document.getElementById("a-scheme").value;
+      const sch = allScholarships.find((s) => s.scholarship_id === selectedId);
+      let reqDocs = ["birth_cert", "caste_cert", "education_10th", "education_12th"];
+      if (sch) {
+        const ts = window.translateScholarship ? window.translateScholarship(sch) : sch;
+        document.getElementById("banner-desc").textContent = `${ts.name} (${ts.scheme_type}) — ${ts.description} · ${t("scheme_deadline")} ${sch.deadline}`;
+        document.getElementById("a-app-name").value = `${ts.name} ${t("apply_app_suffix")}`;
+        reqDocs = sch.rules.required_docs || [];
+      } else {
+        document.getElementById("banner-desc").textContent = t("apply_all_matching_desc");
+        document.getElementById("a-app-name").value = t("apply_sel_default_title");
+      }
+
+      const showBirth = reqDocs.includes("birth_cert");
+      const showCaste = reqDocs.includes("caste_cert");
+      const show10 = reqDocs.includes("education_10th");
+      const show12 = reqDocs.includes("education_12th");
+
+      document.getElementById("box-birth").classList.toggle("hidden", !showBirth);
+      document.getElementById("box-caste").classList.toggle("hidden", !showCaste);
+      document.getElementById("box-10th").classList.toggle("hidden", !show10);
+      document.getElementById("box-12th").classList.toggle("hidden", !show12);
+
+      requiredBoxes = ["identity"];
+      if (showBirth) requiredBoxes.push("birth");
+      if (showCaste) requiredBoxes.push("caste");
+      if (show10) requiredBoxes.push("10th");
+      if (show12) requiredBoxes.push("12th");
+      requiredBoxes.push("income");
+
+      refreshSubmitGate();
+    }
+
+    async function withButtonLoading(btnId, loadingText, fn) {
+      const btn = document.getElementById(btnId);
+      if (!btn || btn.dataset.loading === "1" || btn.classList.contains("btn-verified-locked")) return;
+      const wasReverify = btn.classList.contains("btn-reverify");
+      const activeText = wasReverify ? t("apply_reverifying") : loadingText;
+      const originalHtml = btn.innerHTML;
+      btn.dataset.loading = "1";
+      btn.disabled = true;
+      btn.classList.remove("btn-reverify");
+      btn.innerHTML = `<span class="spinner"></span>${activeText}`;
+      try {
+        await fn();
+      } finally {
+        delete btn.dataset.loading;
+        if (btn.querySelector(".spinner")) {
+          btn.innerHTML = originalHtml;
+          if (wasReverify) btn.classList.add("btn-reverify");
+        }
+        if (!btn.classList.contains("btn-verified-locked")) {
+          btn.disabled = false;
+        }
+      }
+    }
+
+    async function verifyIdentity() {
+      const val = document.getElementById("in-identity").value.trim();
+      const res = await postJson("/api/verify-document", { doc_type: "identity", cert_code: val });
+      if (!res) return;
+      if (!res.verified) {
+        verified.identity = null;
+        ["out-name", "out-aadhaar", "out-parent-id", "out-parent-name"].forEach((id) => (document.getElementById(id).value = ""));
+        setBoxState("identity", false, res.error);
+        return;
+      }
+      verified.identity = res.data;
+      document.getElementById("out-name").value = res.data.full_name;
+      document.getElementById("out-aadhaar").value = res.data.aadhaar_masked;
+      document.getElementById("out-parent-id").value = res.data.parent_id || "-";
+      document.getElementById("out-parent-name").value = res.data.parent_name
+        ? `${res.data.parent_name} (${res.data.parent_relation || "Parent"})`
+        : "-";
+      setBoxState("identity", true);
+      if (verified.income && res.data.parent_id && verified.income.parent_id !== res.data.parent_id) {
+        await verifyIncome();
+      }
+    }
+
+    function currentApplicantName() {
+      return verified.identity ? verified.identity.full_name : "";
+    }
+
+    async function verifyBirth() {
+      const code = document.getElementById("in-birth").value.trim();
+      const res = await postJson("/api/verify-document", {
+        doc_type: "birth_cert",
+        cert_code: code,
+        applicant_name: currentApplicantName(),
+      });
+      if (!res) return;
+      if (!res.verified) {
+        verified.birth = null;
+        ["out-birth-name", "out-birth-dob", "out-birth-father", "out-birth-mother"].forEach((id) => (document.getElementById(id).value = ""));
+        setBoxState("birth", false, res.error, res.name_match_score);
+        return;
+      }
+      verified.birth = res.data;
+      document.getElementById("out-birth-name").value = res.data.person_name;
+      document.getElementById("out-birth-dob").value = res.data.dob;
+      document.getElementById("out-birth-father").value = res.data.father_name || "-";
+      document.getElementById("out-birth-mother").value = res.data.mother_name || "-";
+      setBoxState("birth", true, null, res.name_match_score);
+    }
+
+    async function verifyCaste() {
+      const code = document.getElementById("in-caste").value.trim();
+      const res = await postJson("/api/verify-document", {
+        doc_type: "caste_cert",
+        cert_code: code,
+        applicant_name: currentApplicantName(),
+      });
+      if (!res) return;
+      if (!res.verified) {
+        verified.caste = null;
+        ["out-caste-name", "out-caste-cat", "out-caste-dist", "out-caste-auth"].forEach((id) => (document.getElementById(id).value = ""));
+        setBoxState("caste", false, res.error, res.name_match_score);
+        return;
+      }
+      verified.caste = res.data;
+      document.getElementById("out-caste-name").value = res.data.person_name;
+      document.getElementById("out-caste-cat").value = res.data.category;
+      document.getElementById("out-caste-dist").value = res.data.district;
+      document.getElementById("out-caste-auth").value = res.data.issuing_authority;
+      setBoxState("caste", true, null, res.name_match_score);
+    }
+
+    async function verifyClass10() {
+      const yr = parseInt(document.getElementById("in-10th-year").value, 10);
+      const roll = document.getElementById("in-10th-roll").value.trim();
+      const res = await postJson("/api/verify-document", {
+        doc_type: "education_10th",
+        roll_number: roll || null,
+        passing_year: isNaN(yr) ? null : yr,
+        applicant_name: currentApplicantName(),
+      });
+      if (!res) return;
+      if (!res.verified) {
+        verified["10th"] = null;
+        ["out-10th-name", "out-10th-board", "out-10th-year", "out-10th-pct", "out-10th-school"].forEach((id) => (document.getElementById(id).value = ""));
+        setBoxState("10th", false, res.error, res.name_match_score);
+        return;
+      }
+      verified["10th"] = res.data;
+      document.getElementById("out-10th-name").value = res.data.person_name;
+      document.getElementById("out-10th-board").value = res.data.board_name;
+      document.getElementById("out-10th-year").value = res.data.passing_year;
+      document.getElementById("out-10th-pct").value = `${res.data.percentage}%`;
+      document.getElementById("out-10th-school").value = res.data.school_name;
+      setBoxState("10th", true, null, res.name_match_score);
+    }
+
+    async function verifyClass12() {
+      const yr = parseInt(document.getElementById("in-12th-year").value, 10);
+      const roll = document.getElementById("in-12th-roll").value.trim();
+      const res = await postJson("/api/verify-document", {
+        doc_type: "education_12th",
+        roll_number: roll || null,
+        passing_year: isNaN(yr) ? null : yr,
+        applicant_name: currentApplicantName(),
+      });
+      if (!res) return;
+      if (!res.verified) {
+        verified["12th"] = null;
+        ["out-12th-name", "out-12th-board", "out-12th-year", "out-12th-pct", "out-12th-stream", "out-12th-college"].forEach((id) => (document.getElementById(id).value = ""));
+        setBoxState("12th", false, res.error, res.name_match_score);
+        return;
+      }
+      verified["12th"] = res.data;
+      document.getElementById("out-12th-name").value = res.data.person_name;
+      document.getElementById("out-12th-board").value = res.data.board_name;
+      document.getElementById("out-12th-year").value = res.data.passing_year;
+      document.getElementById("out-12th-pct").value = `${res.data.percentage}%`;
+      document.getElementById("out-12th-stream").value = res.data.stream;
+      document.getElementById("out-12th-college").value = res.data.college_name;
+      setBoxState("12th", true, null, res.name_match_score);
+    }
+
+    async function verifyIncome() {
+      const code = document.getElementById("in-income").value.trim();
+      const res = await postJson("/api/verify-document", {
+        doc_type: "income_cert",
+        cert_code: code,
+        parent_id: verified.identity ? verified.identity.parent_id : null,
+        parent_name: verified.identity ? verified.identity.parent_name : null,
+      });
+      if (!res) return;
+      if (!res.verified) {
+        verified.income = null;
+        ["out-inc-pid", "out-inc-name", "out-inc-amt", "out-inc-dist", "out-inc-valid"].forEach((id) => (document.getElementById(id).value = ""));
+        setBoxState("income", false, res.error, res.name_match_score);
+        return;
+      }
+      verified.income = res.data;
+      document.getElementById("out-inc-pid").value = res.data.parent_id;
+      document.getElementById("out-inc-name").value = res.data.parent_name;
+      document.getElementById("out-inc-amt").value = `₹${Number(res.data.annual_income).toLocaleString()}`;
+      document.getElementById("out-inc-dist").value = res.data.district;
+      document.getElementById("out-inc-valid").value = res.data.valid_until;
+      setBoxState("income", true, null, res.name_match_score);
+    }
+
+    async function submitFinalApplication(forceReview) {
+      const idData = verified.identity || { student_id: document.getElementById("in-identity").value.trim() || "UNKNOWN", full_name: "Applicant" };
+      const incData = verified.income || {};
+      const c10 = verified["10th"];
+      const c12 = verified["12th"];
+      const casteData = verified.caste || {};
+      const birthData = verified.birth || {};
+
+      const examScore = c12 ? c12.percentage : (c10 ? c10.percentage : 0);
+      const highestEdu = c12 ? "12th" : "10th";
+
+      const payload = {
+        student_id: idData.student_id,
+        applicant_name: idData.full_name,
+        application_name: document.getElementById("a-app-name").value,
+        scholarship_id: document.getElementById("a-scheme").value || null,
+        category: casteData.category || "GEN",
+        annual_income: incData.annual_income || 0,
+        highest_education: highestEdu,
+        exam_score: examScore,
+        birth_cert_code: birthData.cert_code || document.getElementById("in-birth").value.trim() || null,
+        caste_cert_code: casteData.cert_code || document.getElementById("in-caste").value.trim() || null,
+        income_cert_code: incData.cert_code || document.getElementById("in-income").value.trim() || null,
+        edu_10_code: c10 ? c10.cert_code : null,
+        edu_10_roll: c10 ? c10.roll_number : (document.getElementById("in-10th-roll").value.trim() || null),
+        edu_10_year: c10 ? c10.passing_year : (parseInt(document.getElementById("in-10th-year").value, 10) || null),
+        edu_12_code: c12 ? c12.cert_code : null,
+        edu_12_roll: c12 ? c12.roll_number : (document.getElementById("in-12th-roll").value.trim() || null),
+        edu_12_year: c12 ? c12.passing_year : (parseInt(document.getElementById("in-12th-year").value, 10) || null),
+        state: incData.state || birthData.state || "Odisha",
+        district: incData.district || birthData.district || "Khordha",
+        academic_verified: true,
+        income_cert_valid: !!verified.income,
+        domicile_cert_valid: true,
+        language: getSelectedLanguage(),
+        channel: "web",
+        consent_granted: document.getElementById("a-consent").checked,
+        idempotency_key: `ver-${Date.now()}`,
+        simulate_outcome: forceReview ? "mismatch" : document.getElementById("a-sim").value,
+      };
+
+      const out = await postJson("/api/verifications", payload);
+      if (out) {
+        applicationSubmitted = true;
+        refreshSubmitGate();
+        renderCase(out);
+        const promptCard = document.getElementById("report-prompt-card");
+        if (promptCard) promptCard.classList.remove("hidden");
+        document.getElementById("result-area").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function bindInputReset(inputIds, boxKey) {
+      inputIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("input", () => {
+          if (verified[boxKey]) {
+            verified[boxKey] = null;
+            applicationSubmitted = false;
+            setBoxState(boxKey, false, null);
+          }
+        });
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      const authRes = await fetch("/api/auth/me");
+      const authData = await authRes.json();
+      if (!authData.authenticated || !authData.user || !["student", "officer"].includes(authData.user.role)) {
+        localStorage.removeItem("jan_sahayak_student_session");
+        localStorage.removeItem("jan_sahayak_student_last_active");
+        document.getElementById("apply-form-workspace").classList.add("hidden");
+        document.getElementById("apply-auth-gate").classList.remove("hidden");
+        document.querySelectorAll("#apply-form-workspace button, #apply-form-workspace input, #apply-form-workspace select").forEach((el) => {
+          el.disabled = true;
+        });
+        return;
+      }
+
+      const res = await fetch("/api/scholarships");
+      const data = await res.json();
+      allScholarships = data.scholarships;
+
+      const select = document.getElementById("a-scheme");
+      const params = new URLSearchParams(window.location.search);
+      populateSchemeSelect(params.get("scheme") || "");
+      updateVisibleBoxes();
+      select.addEventListener("change", updateVisibleBoxes);
+
+      try {
+        const sess = JSON.parse(localStorage.getItem("jan_sahayak_student_session") || "null");
+        if (sess && sess.account) {
+          document.getElementById("in-identity").value = sess.account.unique_id;
+          await withButtonLoading("btn-identity", t("apply_verifying"), verifyIdentity);
+        } else if (authData.user.role === "student") {
+          document.getElementById("in-identity").value = authData.user.sub;
+          await withButtonLoading("btn-identity", t("apply_verifying"), verifyIdentity);
+        }
+      } catch {}
+
+      bindInputReset(["in-identity"], "identity");
+      bindInputReset(["in-birth"], "birth");
+      bindInputReset(["in-caste"], "caste");
+      bindInputReset(["in-10th-roll", "in-10th-year"], "10th");
+      bindInputReset(["in-12th-roll", "in-12th-year"], "12th");
+      bindInputReset(["in-income"], "income");
+
+      document.getElementById("btn-identity").addEventListener("click", () => withButtonLoading("btn-identity", t("apply_verifying"), verifyIdentity));
+      document.getElementById("btn-birth").addEventListener("click", () => withButtonLoading("btn-birth", t("apply_verifying"), verifyBirth));
+      document.getElementById("btn-caste").addEventListener("click", () => withButtonLoading("btn-caste", t("apply_verifying"), verifyCaste));
+      document.getElementById("btn-10th").addEventListener("click", () => withButtonLoading("btn-10th", t("apply_verifying"), verifyClass10));
+      document.getElementById("btn-12th").addEventListener("click", () => withButtonLoading("btn-12th", t("apply_verifying"), verifyClass12));
+      document.getElementById("btn-income").addEventListener("click", () => withButtonLoading("btn-income", t("apply_verifying"), verifyIncome));
+      document.getElementById("a-consent").addEventListener("change", refreshSubmitGate);
+      document.getElementById("submit-final-btn").addEventListener("click", async () => {
+        await withButtonLoading("submit-final-btn", t("apply_submitting"), () => submitFinalApplication(false));
+        refreshSubmitGate();
+      });
+      document.getElementById("escalate-mismatch-btn").addEventListener("click", () => submitFinalApplication(true));
+
+      const boxVerifyMap = {
+        identity: ["btn-identity", verifyIdentity],
+        birth: ["btn-birth", verifyBirth],
+        caste: ["btn-caste", verifyCaste],
+        "10th": ["btn-10th", verifyClass10],
+        "12th": ["btn-12th", verifyClass12],
+        income: ["btn-income", verifyIncome],
+      };
+
+      document.querySelectorAll(".demo-cert-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const inp = document.getElementById(btn.dataset.target);
+          if (inp) inp.value = btn.dataset.val;
+          const bKey = btn.dataset.box;
+          if (bKey && verified[bKey]) {
+            verified[bKey] = null;
+            applicationSubmitted = false;
+            setBoxState(bKey, false, null);
+          }
+          if (bKey && boxVerifyMap[bKey]) {
+            const [btnId, fn] = boxVerifyMap[bKey];
+            await withButtonLoading(btnId, t("apply_verifying"), fn);
+          }
+        });
+      });
+
+      document.querySelectorAll(".demo-edu-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const rInp = document.getElementById(btn.dataset.rollId);
+          const yInp = document.getElementById(btn.dataset.yearId);
+          if (rInp) rInp.value = btn.dataset.roll;
+          if (yInp) yInp.value = btn.dataset.year;
+          const bKey = btn.dataset.box;
+          if (bKey && verified[bKey]) {
+            verified[bKey] = null;
+            applicationSubmitted = false;
+            setBoxState(bKey, false, null);
+          }
+          if (bKey && boxVerifyMap[bKey]) {
+            const [btnId, fn] = boxVerifyMap[bKey];
+            await withButtonLoading(btnId, t("apply_verifying"), fn);
+          }
+        });
+      });
+
+      const DEMO_PROFILES = {
+        "1001": {
+          id: "20260000001001",
+          birth: "BC-OD-2007-1001",
+          caste: "CC-OD-2024-1001",
+          roll10: "10OD231001",
+          year10: "2023",
+          roll12: "12OD251001",
+          year12: "2025",
+          income: "INC-OD-2025-1001",
+        },
+        "1002": {
+          id: "20260000001002",
+          birth: "BC-OD-2007-1002",
+          caste: "CC-OD-2024-1002",
+          roll10: "10OD231002",
+          year10: "2023",
+          roll12: "12OD251002",
+          year12: "2025",
+          income: "INC-OD-2025-1002",
+        },
+        "1005": {
+          id: "20260000001005",
+          birth: "BC-OD-2009-1005",
+          caste: "CC-OD-2024-1005",
+          roll10: "10OD251005",
+          year10: "2025",
+          roll12: "",
+          year12: "",
+          income: "INC-OD-2025-1005",
+        },
+        "6644": {
+          id: "20261268700653",
+          birth: "BC-OD-2007-6644",
+          caste: "CC-OD-2024-6644",
+          roll10: "10OD236644",
+          year10: "2023",
+          roll12: "12OD256644",
+          year12: "2025",
+          income: "INC-OD-2025-6644",
+        },
+      };
+
+      document.querySelectorAll(".demo-fill-all-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const p = DEMO_PROFILES[btn.dataset.stu];
+          if (!p) return;
+          applicationSubmitted = false;
+          document.getElementById("in-identity").value = p.id;
+          await withButtonLoading("btn-identity", t("apply_verifying"), verifyIdentity);
+
+          if (requiredBoxes.includes("birth")) {
+            document.getElementById("in-birth").value = p.birth;
+            await withButtonLoading("btn-birth", t("apply_verifying"), verifyBirth);
+          }
+          if (requiredBoxes.includes("caste")) {
+            document.getElementById("in-caste").value = p.caste;
+            await withButtonLoading("btn-caste", t("apply_verifying"), verifyCaste);
+          }
+          if (requiredBoxes.includes("10th")) {
+            document.getElementById("in-10th-roll").value = p.roll10;
+            document.getElementById("in-10th-year").value = p.year10;
+            await withButtonLoading("btn-10th", t("apply_verifying"), verifyClass10);
+          }
+          if (requiredBoxes.includes("12th") && p.roll12) {
+            document.getElementById("in-12th-roll").value = p.roll12;
+            document.getElementById("in-12th-year").value = p.year12;
+            await withButtonLoading("btn-12th", t("apply_verifying"), verifyClass12);
+          }
+          if (requiredBoxes.includes("income")) {
+            document.getElementById("in-income").value = p.income;
+            await withButtonLoading("btn-income", t("apply_verifying"), verifyIncome);
+          }
+        });
+      });
+
+      document.getElementById("report-prompt-yes").addEventListener("click", () => {
+        downloadApplicationReport();
+        document.getElementById("report-prompt-card").classList.add("hidden");
+      });
+      document.getElementById("report-prompt-no").addEventListener("click", () => {
+        document.getElementById("report-prompt-card").classList.add("hidden");
+      });
+      document.getElementById("download-report-btn").addEventListener("click", downloadApplicationReport);
+
+      window.addEventListener("languageChanged", () => {
+        populateSchemeSelect();
+        updateVisibleBoxes();
+        Object.keys(verified).forEach((k) => {
+          if (verified[k]) {
+            markButtonAsReverifiable(boxBtnMap[k], t("apply_verified_btn"));
+            document.getElementById(`status-${k}`).textContent = t("status_verified");
+          } else if (!boxErrors[k]) {
+            document.getElementById(`status-${k}`).textContent = t("status_pending");
+            unlockVerifyButton(boxBtnMap[k]);
+          }
+        });
+        refreshSubmitGate();
+      });
+    });
+
+    function downloadApplicationReport() {
+      if (!currentCase) return;
+      const selectedId = document.getElementById("a-scheme").value;
+      const sch = allScholarships.find((s) => s.scholarship_id === selectedId);
+      const ts = sch && window.translateScholarship ? window.translateScholarship(sch) : null;
+      const appTitle = document.getElementById("a-app-name").value || "";
+      const consentOk = document.getElementById("a-consent").checked;
+
+      const rows = [
+        [t("apply_id_label"), document.getElementById("in-identity").value, `${document.getElementById("out-name").value} | ${document.getElementById("out-aadhaar").value} | ${document.getElementById("out-parent-id").value} (${document.getElementById("out-parent-name").value})`],
+        [t("apply_birth_label"), document.getElementById("in-birth").value, `${document.getElementById("out-birth-name").value} | ${t("apply_out_dob")}: ${document.getElementById("out-birth-dob").value} | ${t("apply_out_father")}: ${document.getElementById("out-birth-father").value} | ${t("apply_out_mother")}: ${document.getElementById("out-birth-mother").value}`],
+        [t("apply_caste_label"), document.getElementById("in-caste").value, `${document.getElementById("out-caste-name").value} | ${t("apply_out_cat")}: ${document.getElementById("out-caste-cat").value} | ${t("apply_out_dist")}: ${document.getElementById("out-caste-dist").value} | ${document.getElementById("out-caste-auth").value}`],
+        [t("apply_box4_title"), `${document.getElementById("in-10th-roll").value} (${document.getElementById("in-10th-year").value})`, `${document.getElementById("out-10th-name").value} | ${document.getElementById("out-10th-board").value} | ${document.getElementById("out-10th-pct").value} | ${document.getElementById("out-10th-school").value}`],
+        [t("apply_box5_title"), `${document.getElementById("in-12th-roll").value} (${document.getElementById("in-12th-year").value})`, `${document.getElementById("out-12th-name").value} | ${document.getElementById("out-12th-board").value} | ${document.getElementById("out-12th-pct").value} | ${document.getElementById("out-12th-stream").value} | ${document.getElementById("out-12th-college").value}`],
+        [t("apply_inc_label"), document.getElementById("in-income").value, `${document.getElementById("out-inc-pid").value} | ${document.getElementById("out-inc-name").value} | ${document.getElementById("out-inc-amt").value} | ${document.getElementById("out-inc-dist").value} | ${t("apply_out_valid_until")}: ${document.getElementById("out-inc-valid").value}`],
+      ];
+
+      const evals = (currentCase.details && currentCase.details.evaluations) || [];
+      const evalHtml = evals.map((ev) => {
+        const ets = window.translateScholarship
+          ? window.translateScholarship({ scholarship_id: ev.scholarship_id, name: ev.name, scheme_type: ev.scheme_type || "General" })
+          : { name: ev.name, scheme_type: ev.scheme_type || "General" };
+        return `<tr><td>${escapeHtml(ets.name)}</td><td>${escapeHtml(ets.scheme_type)}</td><td>${escapeHtml(ev.status)}</td><td>${escapeHtml(ev.deadline)}</td><td>${escapeHtml(ev.reason)}</td></tr>`;
+      }).join("");
+
+      const auditHtml = (currentCase.audit_logs || []).map((a) =>
+        `<tr><td>${escapeHtml((a.timestamp || "").slice(0, 19).replace("T", " "))}</td><td>${escapeHtml(a.actor)}</td><td>${escapeHtml(a.from_state || "-")} &rarr; ${escapeHtml(a.to_state)}</td><td>${escapeHtml(a.reason)}</td></tr>`
+      ).join("");
+
+      const docHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="${escapeHtml(getSelectedLanguage())}">
+<head>
+<meta charset="UTF-8" />
+<title>${escapeHtml(t("report_title"))}</title>
+<style>
+  body { font-family: Arial, sans-serif; color: #1a1a1a; margin: 28px; line-height: 1.45; }
+  h1 { font-size: 18pt; color: #1b365d; border-bottom: 2px solid #d97706; padding-bottom: 6px; }
+  h2 { font-size: 13pt; color: #1b365d; margin-top: 18px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 10pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: bold; }
+  .msg { background: #f8fafc; border-left: 4px solid #d97706; padding: 8px 12px; margin: 10px 0; }
+</style>
+</head>
+<body>
+  <h1>${escapeHtml(t("report_title"))}</h1>
+  <p><strong>${escapeHtml(t("report_generated_at"))}:</strong> ${escapeHtml(new Date().toLocaleString())}</p>
+
+  <h2>${escapeHtml(t("report_sec_case"))}</h2>
+  <table>
+    <tr><th>${escapeHtml(t("res_tracking_id"))}</th><td>${escapeHtml(currentCase.tracking_id)}</td></tr>
+    <tr><th>${escapeHtml(t("th_status"))}</th><td>${escapeHtml(currentCase.state)}</td></tr>
+    <tr><th>${escapeHtml(t("apply_sel_app_title"))}</th><td>${escapeHtml(appTitle)}</td></tr>
+    <tr><th>${escapeHtml(t("report_consent_granted"))}</th><td>${escapeHtml(consentOk ? t("report_yes") : t("report_no"))}</td></tr>
+  </table>
+  <div class="msg">${escapeHtml(currentCase.plain_message || "")}</div>
+
+  <h2>${escapeHtml(t("report_sec_scholarship"))}</h2>
+  <table>
+    <tr><th>${escapeHtml(t("th_scholarship"))}</th><td>${escapeHtml(ts ? ts.name : t("apply_sel_all"))}</td></tr>
+    <tr><th>${escapeHtml(t("th_type"))}</th><td>${escapeHtml(ts ? ts.scheme_type : "-")}</td></tr>
+    <tr><th>${escapeHtml(t("th_deadline"))}</th><td>${escapeHtml(sch ? sch.deadline : "-")}</td></tr>
+    <tr><th>${escapeHtml(t("th_summary"))}</th><td>${escapeHtml(ts ? ts.description : t("apply_all_matching_desc"))}</td></tr>
+  </table>
+
+  <h2>${escapeHtml(t("report_sec_inputs"))}</h2>
+  <table>
+    <thead><tr><th>${escapeHtml(t("report_field"))}</th><th>${escapeHtml(t("report_entered"))}</th><th>${escapeHtml(t("report_verified_val"))}</th></tr></thead>
+    <tbody>
+      ${rows.map((r) => `<tr><td><strong>${escapeHtml(r[0])}</strong></td><td>${escapeHtml(r[1] || "-")}</td><td>${escapeHtml(r[2] || "-")}</td></tr>`).join("")}
+    </tbody>
+  </table>
+
+  ${evalHtml ? `<h2>${escapeHtml(t("report_sec_eval"))}</h2><table><thead><tr><th>${escapeHtml(t("th_scholarship"))}</th><th>${escapeHtml(t("th_type"))}</th><th>${escapeHtml(t("th_status"))}</th><th>${escapeHtml(t("th_deadline"))}</th><th>${escapeHtml(t("th_summary"))}</th></tr></thead><tbody>${evalHtml}</tbody></table>` : ""}
+
+  <h2>${escapeHtml(t("report_sec_audit"))}</h2>
+  <table>
+    <thead><tr><th>${escapeHtml(t("th_time_utc"))}</th><th>${escapeHtml(t("th_actor"))}</th><th>${escapeHtml(t("th_transition"))}</th><th>${escapeHtml(t("th_reason"))}</th></tr></thead>
+    <tbody>${auditHtml}</tbody>
+  </table>
+</body>
+</html>`;
+
+      const blob = new Blob(["\ufeff", docHtml], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Jan_Sahayak_Application_${currentCase.tracking_id}.doc`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="title_complaints">Public Complaints — Jan Sahayak</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="./index.html" class="brand">
+      <div class="brand-mark"><img src="./logo.png" alt="Jan Sahayak logo" /></div>
+      <div>
+        <h1 data-i18n="brand_name">Jan Sahayak</h1>
+        <p class="subtitle" data-i18n="sub_complaints">Public Grievance &amp; Department Routing</p>
+      </div>
+    </a>
+    <div class="header-controls">
+      <select id="global-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+        <option value="bn">বাংলা (Bengali)</option>
+      </select>
+      <a href="./index.html" class="back-btn" data-i18n="back_home">&larr; Home</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="cmp_heading">Submit a Public Complaint</h2>
+        <p class="muted" data-i18n="cmp_desc">Open to every citizen. Complaints in Hindi, Odia, Bengali, or English are routed to the exact local department by district and PIN code.</p>
+      </div>
+    </div>
+
+    <div class="presets">
+      <span class="preset-label" data-i18n="cmp_sample_label">Sample Issues:</span>
+      <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="751001" data-area="urban" data-lang="hi" data-text="हमारे वार्ड में पानी का पाइप टूटा है और पीने का पानी नहीं आ रहा" data-i18n="cmp_chip_urban">Water · Khordha Urban (751001)</button>
+      <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="752055" data-area="rural" data-lang="hi" data-text="हमारे गाँव में पीने के पानी का हैंडपंप खराब है" data-i18n="cmp_chip_rural">Water · Khordha Rural (752055)</button>
+      <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="751001" data-area="auto" data-lang="or" data-text="ଆମ ଅଞ୍ଚଳରେ ବିଜୁଳି ତାର ଛିଣ୍ଡି ଯାଇଛି" data-i18n="cmp_chip_elec">Electricity · Odia</button>
+      <button type="button" class="grv-chip" data-state="Odisha" data-district="Khordha" data-pin="" data-area="auto" data-lang="hi" data-text="पानी की समस्या है" data-i18n="cmp_chip_nopin">Water · Without PIN (Clarification)</button>
+    </div>
+
+    <form id="complaint-form" class="card">
+      <div class="grid">
+        <label><span data-i18n="cmp_name_label">Citizen Full Name</span> <input type="text" id="c-name" placeholder="Enter your full name" data-i18n-placeholder="cmp_name_ph" required /></label>
+        <label><span data-i18n="cmp_phone_label">Phone (Last 4 Digits)</span> <input type="text" id="c-phone4" maxlength="4" pattern="\d{4}" placeholder="4 digits e.g. 4321" data-i18n-placeholder="cmp_phone_ph" required /></label>
+        <label><span data-i18n="cmp_state_label">State</span> <input type="text" id="c-state" placeholder="e.g. Odisha, West Bengal, Bihar" data-i18n-placeholder="cmp_state_ph" required /></label>
+        <label>
+          <span data-i18n="cmp_dist_label">District</span>
+          <select id="c-district" required>
+            <option value="" data-i18n="cmp_dist_select">-- Select District --</option>
+            <option value="Khordha">Khordha</option>
+            <option value="Cuttack">Cuttack</option>
+            <option value="Puri">Puri</option>
+            <option value="Ganjam">Ganjam</option>
+            <option value="Kalahandi">Kalahandi</option>
+            <option value="Kolkata">Kolkata</option>
+            <option value="South 24 Parganas">South 24 Parganas</option>
+            <option value="Patna">Patna</option>
+          </select>
+        </label>
+        <label><span data-i18n="cmp_pin_label">PIN Code</span> <input type="text" id="c-pin" placeholder="6-digit PIN" data-i18n-placeholder="cmp_pin_ph" /></label>
+        <label>
+          <span data-i18n="cmp_area_label">Area Type</span>
+          <select id="c-area">
+            <option value="auto" data-i18n="cmp_area_auto">Auto (Detect by PIN)</option>
+            <option value="urban" data-i18n="cmp_area_urban">Urban (Piped Tap / Municipal)</option>
+            <option value="rural" data-i18n="cmp_area_rural">Rural (Handpump / Panchayat)</option>
+          </select>
+        </label>
+      </div>
+      <label style="margin-top:12px;">
+        <span data-i18n="cmp_issue_label">Describe Your Issue (Odia, Hindi, Bengali, or English)</span>
+        <div class="issue-input-wrap">
+          <textarea id="c-text" rows="3" placeholder="Describe your complaint in Odia, Hindi, Bengali, or English..." data-i18n-placeholder="cmp_issue_ph" required></textarea>
+          <button type="button" id="voice-dictate-btn" class="mic-icon-btn" title="Start / Stop voice input" aria-label="Start or stop voice input" aria-pressed="false">
+            <svg id="mic-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <svg id="stop-icon-svg" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+            </svg>
+          </button>
+        </div>
+      </label>
+      <div class="actions" style="margin-top:8px;">
+        <button type="button" id="detect-loc-btn" class="btn small" data-i18n="cmp_gps_btn">Detect My Location (GPS)</button>
+        <select id="mic-lang" aria-label="Voice input language" style="width:auto; min-height:36px; margin-top:0; padding:4px 10px; font-size:0.82rem;">
+          <option value="hi-IN" data-i18n="cmp_mic_hi">Mic: Hindi (hi-IN)</option>
+          <option value="or-IN" data-i18n="cmp_mic_or">Mic: Odia (or-IN)</option>
+          <option value="bn-IN" data-i18n="cmp_mic_bn">Mic: Bengali (bn-IN)</option>
+          <option value="en-IN" data-i18n="cmp_mic_en">Mic: English (en-IN)</option>
+        </select>
+        <span id="loc-status" class="muted" style="font-size:0.86rem;"></span>
+        <span id="mic-status" class="muted" style="font-size:0.86rem;"></span>
+      </div>
+      <label class="consent-box">
+        <input type="checkbox" id="c-consent" checked />
+        <span data-i18n-html="cmp_consent_html"><strong>Privacy &amp; Consent:</strong> Route my complaint to the responsible local department and send live status updates.</span>
+      </label>
+      <div class="actions">
+        <button type="submit" class="btn primary" data-i18n="cmp_submit_btn">Submit &amp; Route Complaint</button>
+      </div>
+    </form>
+
+    <section id="result-area" class="card hidden">
+      <div class="result-header">
+        <div>
+          <span class="label" data-i18n="res_tracking_id">Tracking ID:</span>
+          <strong id="res-tracking"></strong>
+          <span id="res-type" class="badge"></span>
+          <span id="res-replay" class="badge replay hidden" data-i18n="res_replay">Idempotent Replay</span>
+        </div>
+        <div class="actions" style="margin-top:0;">
+          <span id="res-state" class="badge"></span>
+        </div>
+      </div>
+      <div id="res-stepper" class="stepper"></div>
+      <p id="res-message" class="plain-msg"></p>
+      <div id="res-extra"></div>
+      <div class="actions">
+        <button type="button" id="res-withdraw-btn" class="btn danger" data-i18n="res_withdraw">Withdraw Consent</button>
+      </div>
+      <h3 data-i18n="res_audit_title">Case Audit Trail</h3>
+      <table class="audit-table">
+        <thead><tr><th data-i18n="th_time_utc">Time (UTC)</th><th data-i18n="th_actor">Actor</th><th data-i18n="th_transition">Transition</th><th data-i18n="th_reason">Reason</th></tr></thead>
+        <tbody id="res-audit"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="./i18n.js"></script>
+  <script src="./common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      let detectedCoords = { lat: null, lng: null };
+      const locStatus = document.getElementById("loc-status");
+
+      function setDistrictValue(val) {
+        const sel = document.getElementById("c-district");
+        if (!val) return;
+        const exists = Array.from(sel.options).some((o) => o.value.toLowerCase() === val.toLowerCase());
+        if (!exists) {
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = val;
+          sel.appendChild(opt);
+        }
+        sel.value = val;
+      }
+
+      document.getElementById("detect-loc-btn").addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          locStatus.textContent = t("cmp_gps_unavail");
+          return;
+        }
+        locStatus.textContent = t("cmp_gps_detecting");
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            detectedCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            const res = await postJson("/api/location/resolve", detectedCoords);
+            if (!res) {
+              locStatus.textContent = t("cmp_gps_fail");
+              return;
+            }
+            if (res.matched) {
+              document.getElementById("c-state").value = res.state;
+              setDistrictValue(res.district);
+              document.getElementById("c-pin").value = res.pin_code;
+              document.getElementById("c-area").value = res.area_type || "auto";
+            }
+            locStatus.textContent = res.message || t("cmp_gps_checked");
+          },
+          () => {
+            locStatus.textContent = t("cmp_gps_denied");
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+
+      document.querySelectorAll(".grv-chip").forEach((c) => {
+        c.addEventListener("click", () => {
+          document.getElementById("c-state").value = c.dataset.state;
+          document.getElementById("c-district").value = c.dataset.district;
+          document.getElementById("c-pin").value = c.dataset.pin;
+          document.getElementById("c-area").value = c.dataset.area;
+          document.getElementById("c-text").value = c.dataset.text;
+          const sel = document.getElementById("global-lang");
+          if (sel) sel.value = c.dataset.lang;
+        });
+      });
+
+      const micBtn = document.getElementById("voice-dictate-btn");
+      const micIcon = document.getElementById("mic-icon-svg");
+      const stopIcon = document.getElementById("stop-icon-svg");
+      const micStatus = document.getElementById("mic-status");
+      const micLangSel = document.getElementById("mic-lang");
+      const textArea = document.getElementById("c-text");
+      let activeRec = null;
+      let isListening = false;
+      let hadMicError = false;
+      let baseTextBeforeMic = "";
+      let finalizedTranscript = "";
+
+      const globalLangSel = document.getElementById("global-lang");
+      const micLangMap = { en: "en-IN", hi: "hi-IN", or: "or-IN", bn: "bn-IN" };
+      if (globalLangSel) {
+        globalLangSel.addEventListener("change", () => {
+          micLangSel.value = micLangMap[globalLangSel.value] || "hi-IN";
+        });
+        micLangSel.value = micLangMap[globalLangSel.value] || "hi-IN";
+      }
+
+      function setMicListeningState(listening) {
+        isListening = listening;
+        micBtn.classList.toggle("mic-listening", listening);
+        micBtn.setAttribute("aria-pressed", listening ? "true" : "false");
+        micIcon.classList.toggle("hidden", listening);
+        stopIcon.classList.toggle("hidden", !listening);
+      }
+
+      micBtn.addEventListener("click", () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          micStatus.textContent = "Browser voice recognition unsupported here. Open in Chrome/Edge or type below.";
+          return;
+        }
+        if (isListening && activeRec) {
+          micStatus.textContent = "Stopping mic...";
+          activeRec.stop();
+          return;
+        }
+        const rec = new SpeechRec();
+        activeRec = rec;
+        hadMicError = false;
+        rec.lang = micLangSel.value || "hi-IN";
+        rec.continuous = true;
+        rec.interimResults = true;
+        baseTextBeforeMic = textArea.value.trim();
+        finalizedTranscript = "";
+
+        rec.onstart = () => {
+          setMicListeningState(true);
+          micStatus.textContent = `Listening (${rec.lang})... tap stop button when done.`;
+        };
+        rec.onresult = (event) => {
+          let interim = "";
+          let freshFinal = "";
+          for (let i = 0; i < event.results.length; i++) {
+            const res = event.results[i];
+            if (res.isFinal) {
+              freshFinal += res[0].transcript + " ";
+            } else {
+              interim += res[0].transcript;
+            }
+          }
+          finalizedTranscript = freshFinal.trim();
+          const spoken = [finalizedTranscript, interim.trim()].filter(Boolean).join(" ");
+          textArea.value = [baseTextBeforeMic, spoken].filter(Boolean).join(" ");
+        };
+        rec.onerror = (ev) => {
+          hadMicError = true;
+          const code = ev && ev.error ? ev.error : "unknown";
+          const hints = {
+            "not-allowed": "Mic permission denied. Allow microphone in browser site settings.",
+            "service-not-allowed": "Speech service blocked in this browser. Open http://localhost:1256/complaints in Chrome/Edge.",
+            "audio-capture": "No working microphone found on this device.",
+            "network": "Browser speech service unreachable (network/webview blocked). Use Chrome/Edge with internet or type below.",
+            "no-speech": "No voice detected. Speak closer to mic and try again.",
+            "language-not-supported": "Selected mic language not supported; switch to English (en-IN) or Hindi (hi-IN).",
+          };
+          micStatus.textContent = hints[code] || `Mic error (${code}). Please type your complaint.`;
+          setMicListeningState(false);
+          activeRec = null;
+        };
+        rec.onend = () => {
+          setMicListeningState(false);
+          activeRec = null;
+          if (!hadMicError) {
+            micStatus.textContent = textArea.value.trim() ? "Voice captured." : "Mic stopped.";
+          }
+        };
+        try {
+          rec.start();
+        } catch (err) {
+          hadMicError = true;
+          setMicListeningState(false);
+          activeRec = null;
+          micStatus.textContent = "Could not start microphone in this browser.";
+        }
+      });
+
+      document.getElementById("complaint-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const data = await postJson("/api/complaints", {
+          citizen_name: document.getElementById("c-name").value,
+          citizen_phone_last4: document.getElementById("c-phone4").value || "0000",
+          state: document.getElementById("c-state").value,
+          district: document.getElementById("c-district").value,
+          pin_code: document.getElementById("c-pin").value || null,
+          area_type: document.getElementById("c-area").value,
+          language: getSelectedLanguage(),
+          channel: "web",
+          complaint_text: document.getElementById("c-text").value,
+          lat: detectedCoords.lat,
+          lng: detectedCoords.lng,
+          consent_granted: document.getElementById("c-consent").checked,
+          idempotency_key: `cmp-${Date.now()}`,
+        });
+        if (data) renderCase(data);
+      });
+    });
+  </script>
+</body>
+</html>
