@@ -33,8 +33,55 @@ function apiFetch(endpoint, options = {}) {
   return fetch(apiUrl(endpoint), opts);
 }
 
+function isCapacitorNative() {
+  return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+}
+
+async function clearOfflineDbStore() {
+  try {
+    const db = await openOfflineDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(OFFLINE_IDB_STORE, "readwrite");
+      tx.objectStore(OFFLINE_IDB_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {}
+}
+
+async function disableCapacitorSwAndCaches() {
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+  } catch {}
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {}
+}
+
+async function clearUserClientState(options = {}) {
+  const { clearOfflineQueue = true } = options;
+  localStorage.removeItem(STUDENT_SESSION_KEY);
+  localStorage.removeItem(STUDENT_LAST_ACTIVE_KEY);
+  clearNativeToken();
+  if (clearOfflineQueue) {
+    localStorage.removeItem(OFFLINE_KEY);
+    await clearOfflineDbStore();
+  }
+  if (isCapacitorNative()) {
+    await disableCapacitorSwAndCaches();
+  }
+}
+
 window.saveNativeToken = saveNativeToken;
 window.clearNativeToken = clearNativeToken;
+window.clearUserClientState = clearUserClientState;
 window.apiFetch = apiFetch;
 
 let currentCase = null;
@@ -55,9 +102,7 @@ function hasStudentSession() {
 async function performSilentStudentLogout() {
   if (autoLoggingOut) return;
   autoLoggingOut = true;
-  localStorage.removeItem(STUDENT_SESSION_KEY);
-  localStorage.removeItem(STUDENT_LAST_ACTIVE_KEY);
-  clearNativeToken();
+  await clearUserClientState();
   try {
     await apiFetch("/api/logout", { method: "POST" });
   } catch {}
@@ -196,7 +241,11 @@ function getSelectedLanguage() {
 function getApiBase() {
   const saved = (localStorage.getItem(API_BASE_KEY) || "").trim().replace(/\/+$/, "");
   if (saved) return saved;
-  if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+  if (isCapacitorNative()) {
+    const origin = window.location && window.location.origin ? window.location.origin : "";
+    if (/^https?:\/\//i.test(origin) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+      return "";
+    }
     return "https://jansahayak-nine.vercel.app";
   }
   return "";
@@ -525,7 +574,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   autoSyncOfflineQueue();
   window.addEventListener("online", autoSyncOfflineQueue);
-  if ("serviceWorker" in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
+  if (isCapacitorNative()) {
+    disableCapacitorSwAndCaches();
+    verifyServerStudentSession();
+    document.addEventListener("resume", async () => {
+      await disableCapacitorSwAndCaches();
+      await verifyServerStudentSession();
+    });
+  } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/static/sw.js").catch(() => {});
   }
 

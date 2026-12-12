@@ -189,9 +189,7 @@
 
       document.getElementById("logout-btn").addEventListener("click", async () => {
         await apiFetch("/api/logout", { method: "POST" });
-        clearNativeToken();
-        localStorage.removeItem(SESSION_KEY);
-        localStorage.removeItem("jan_sahayak_student_last_active");
+        await clearUserClientState();
         document.getElementById("existing-session").classList.add("hidden");
       });
 

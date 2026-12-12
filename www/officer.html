@@ -253,7 +253,7 @@
 
       document.getElementById("officer-logout-btn").addEventListener("click", async () => {
         await apiFetch("/api/logout", { method: "POST" });
-        clearNativeToken();
+        await clearUserClientState();
         showLoggedOut();
       });
 

@@ -3,10 +3,14 @@
   "appName": "Jan Sahayak",
   "webDir": "www",
   "server": {
-    "androidScheme": "http",
-    "cleartext": true
+    "url": "https://jansahayak-nine.vercel.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "jansahayak-nine.vercel.app",
+      "*.vercel.app"
+    ]
   },
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": false
   }
 }
